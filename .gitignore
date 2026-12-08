@@ -1,0 +1,17 @@
+# Java / Spring Boot
+api/target/
+api/.mvn/
+api/*.log
+*.class
+.idea/
+*.iml
+
+# Next.js / Node
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/.env.local
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
