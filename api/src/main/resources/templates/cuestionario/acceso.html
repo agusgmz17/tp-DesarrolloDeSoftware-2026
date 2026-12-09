@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Acceso Candidato - Capit@l Humano</title>
+    <th:block th:replace="~{fragmentos/barravioleta :: estilos}"></th:block>
+    <style>
+        .container {
+            max-width: 480px;
+            margin: 50px auto;
+            padding: 0 16px;
+        }
+        .page-title {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            font-size: 28px;
+            font-weight: 500;
+            margin: 0 0 26px 0;
+            color: #222;
+        }
+        .page-title svg {
+            width: 28px;
+            height: 28px;
+            fill: #222;
+        }
+        .card {
+            background-color: #ffffff;
+            border-radius: 16px;
+            border: 1px solid #b8b8c4;
+            overflow: hidden;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+        }
+        .card-header {
+            background-color: #6a00f4;
+            color: #ffffff;
+            padding: 14px 22px;
+            font-size: 18px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .card-header svg {
+            width: 24px;
+            height: 24px;
+            fill: #ffffff;
+        }
+        .card-body {
+            padding: 26px 28px;
+        }
+        .form-group {
+            margin-bottom: 18px;
+        }
+        label {
+            display: block;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 6px;
+            color: #222;
+        }
+        select, input {
+            width: 100%;
+            padding: 10px 14px;
+            border: 1px solid #bbb;
+            border-radius: 20px;
+            font-family: inherit;
+            font-size: 15px;
+            color: #222;
+            background-color: #ffffff;
+            outline: none;
+        }
+        select:focus, input:focus {
+            border-color: #6a00f4;
+            box-shadow: 0 0 0 2px rgba(106, 0, 244, 0.15);
+        }
+        .error-box {
+            background-color: #fdecea;
+            color: #b71c1c;
+            border: 1px solid #f5c6cb;
+            border-radius: 8px;
+            padding: 12px 14px;
+            margin-bottom: 18px;
+            font-size: 14px;
+        }
+        .actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+            margin-top: 24px;
+        }
+        .btn-cancel {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 10px 22px;
+            border-radius: 25px;
+            border: 1px solid #999;
+            background-color: #eeeeee;
+            color: #222;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .btn-primary {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 10px 26px;
+            border-radius: 25px;
+            border: none;
+            background-color: #140f4a;
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .btn-primary:hover { background-color: #231b75; }
+        .btn-cancel:hover { background-color: #e2e2e2; }
+        .btn-primary:focus-visible, .btn-cancel:focus-visible {
+            outline: 2px solid #6a00f4;
+            outline-offset: 2px;
+        }
+    </style>
+</head>
+<body>
+
+<header th:replace="~{fragmentos/barravioleta :: barravioleta('/')}"></header>
+
+<div class="container">
+    <h1 class="page-title">
+        <span>Realizar Cuestionario</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V5h14v14zM7 7h10v2H7V7zm0 4h10v2H7v-2zm0 4h7v2H7v-2z"/>
+        </svg>
+    </h1>
+
+    <div class="card">
+        <div class="card-header">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/>
+            </svg>
+            <span>Ingreso de Candidato</span>
+        </div>
+        <div class="card-body">
+            <div th:if="${error}" class="error-box" th:text="${error}"></div>
+
+            <form th:action="@{/cuestionario/ingresar}" method="post">
+                <div class="form-group">
+                    <label for="tipoDocumento">Tipo de Documento</label>
+                    <select id="tipoDocumento" name="tipoDocumento" required>
+                        <option value="" disabled selected>Seleccione tipo de documento...</option>
+                        <option value="DNI">DNI</option>
+                        <option value="LE">LE</option>
+                        <option value="LC">LC</option>
+                        <option value="PP">PP</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="nroDocumento">Número de Documento</label>
+                    <input type="text" id="nroDocumento" name="nroDocumento"
+                           placeholder="Ej: 18444555" required autocomplete="off">
+                </div>
+
+                <div class="form-group">
+                    <label for="clave">Clave de Ingreso</label>
+                    <input type="password" id="clave" name="clave"
+                           placeholder="Ingrese su clave de 8 caracteres" required autocomplete="off">
+                </div>
+
+                <div class="actions">
+                    <a th:href="@{/cuestionario/cancelar}" class="btn-cancel">✕ CANCELAR</a>
+                    <button type="submit" class="btn-primary">» INGRESAR</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+</body>
+</html>

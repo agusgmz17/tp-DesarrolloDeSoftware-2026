@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Inicio - Capit@l Humano</title>
+    <th:block th:replace="~{fragmentos/barravioleta :: estilos}"></th:block>
+    <style>
+        .container {
+            max-width: 520px;
+            margin: 80px auto;
+            padding: 0 16px;
+        }
+        h1 {
+            text-align: center;
+            font-weight: 500;
+            margin-bottom: 28px;
+            color: #1a1a1a;
+        }
+        .card {
+            background-color: #ffffff;
+            border-radius: 16px;
+            border: 1px solid #d0d0d8;
+            overflow: hidden;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.1);
+        }
+        .card-header {
+            background-color: #6a00f4;
+            color: #ffffff;
+            padding: 15px 22px;
+            font-size: 18px;
+            font-weight: 600;
+        }
+        .card-body {
+            padding: 32px 28px;
+        }
+        .opciones-acceso {
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            align-items: center;
+        }
+        .btn-perfil {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+            padding: 15px 22px;
+            border-radius: 30px;
+            font-size: 16px;
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
+            border: none;
+            transition: transform 0.15s, background-color 0.2s;
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.16);
+        }
+        .btn-consultor {
+            background-color: #e68af9;
+            color: #1a1a1a;
+        }
+        .btn-consultor:hover {
+            background-color: #d66ef0;
+            transform: translateY(-2px);
+        }
+        .btn-candidato {
+            background-color: #e68af9;
+            color: #1a1a1a;
+        }
+        .btn-candidato:hover {
+            background-color: #d66ef0;
+            transform: translateY(-2px);
+        }
+    </style>
+</head>
+<body>
+
+<div th:replace="~{fragmentos/barravioleta :: barravioleta('/')}"></div>
+
+<div class="container">
+    <h1>Bienvenido a Capit@l Humano</h1>
+
+    <div class="card">
+        <div class="card-header">Seleccione el tipo de acceso</div>
+        <div class="card-body">
+            <div class="opciones-acceso">
+                <a th:href="@{/login}" class="btn-perfil btn-consultor">
+                    Ingresar como usuario consultor
+                </a>
+                <a th:href="@{/cuestionario}" class="btn-perfil btn-candidato">
+                    Realizar cuestionario
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

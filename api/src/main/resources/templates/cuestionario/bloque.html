@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Completar Cuestionario - Capit@l Humano</title>
+    <th:block th:replace="~{fragmentos/barravioleta :: estilos}"></th:block>
+    <style>
+        .container {
+            max-width: 760px;
+            margin: 40px auto;
+            padding: 0 16px;
+        }
+        .page-title {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            font-size: 28px;
+            font-weight: 500;
+            margin: 0 0 26px 0;
+            color: #222;
+        }
+        .page-title svg {
+            width: 28px;
+            height: 28px;
+            fill: #222;
+        }
+        .card {
+            background-color: #ffffff;
+            border-radius: 16px;
+            border: 1px solid #9e9ea8;
+            overflow: hidden;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+        }
+        .card-header {
+            background-color: #6a00f4;
+            color: #ffffff;
+            padding: 14px 24px;
+            font-size: 19px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .card-header svg {
+            width: 24px;
+            height: 24px;
+            fill: #ffffff;
+        }
+        .card-body {
+            padding: 26px 32px;
+        }
+        .pregunta-block {
+            padding: 14px 12px;
+            border-radius: 10px;
+            transition: background-color 0.2s, border 0.2s;
+        }
+        .pregunta-block.sin-responder {
+            background-color: #fff5f5;
+            border: 1px solid #e57373;
+        }
+        .pregunta-enunciado {
+            font-size: 17px;
+            font-weight: 500;
+            margin-bottom: 14px;
+            color: #222;
+        }
+        .opcion-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+            font-size: 15px;
+            color: #222;
+            cursor: pointer;
+        }
+        .opcion-item input[type="radio"] {
+            accent-color: #140f4a;
+            width: 17px;
+            height: 17px;
+            cursor: pointer;
+        }
+        .separador {
+            border: none;
+            border-top: 1px solid #b5b5b5;
+            margin: 18px 0;
+        }
+        .error-box {
+            display: none;
+            background-color: #fdecea;
+            color: #b71c1c;
+            border: 1px solid #f5c6cb;
+            border-radius: 8px;
+            padding: 12px 16px;
+            margin-bottom: 18px;
+            font-size: 14px;
+        }
+        .error-box.visible {
+            display: block;
+        }
+        .actions {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: 24px;
+        }
+        .btn-primary {
+            padding: 11px 28px;
+            border-radius: 25px;
+            border: none;
+            background-color: #140f4a;
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 15px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            cursor: pointer;
+        }
+        .btn-primary:hover {
+            background-color: #231b75;
+        }
+        .btn-primary:focus-visible {
+            outline: 2px solid #6a00f4;
+            outline-offset: 2px;
+        }
+    </style>
+</head>
+<body>
+
+<header th:replace="~{fragmentos/barravioleta :: barravioleta('/')}"></header>
+
+<div class="container">
+    <h1 class="page-title">
+        <span>Completar Cuestionario</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V5h14v14zM7 7h10v2H7V7zm0 4h10v2H7v-2zm0 4h7v2H7v-2z"/>
+        </svg>
+    </h1>
+
+    <div class="card">
+        <div class="card-header">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V5h14v14zM7 7h10v2H7V7zm0 4h10v2H7v-2zm0 4h7v2H7v-2z"/>
+            </svg>
+            <span>
+                Cuestionario - Bloque <span th:text="${cuestionario.bloqueActual}">1</span>
+                de <span th:text="${cuestionario.totalBloques}">N</span>
+            </span>
+        </div>
+
+        <div class="card-body">
+            <div id="errorBox" class="error-box" th:classappend="${error} ? ' visible' : ''"
+                 th:text="${error}"></div>
+
+            <form id="formBloque" th:action="@{/cuestionario/bloque}" method="post">
+                <input type="hidden" name="numeroBloque" th:value="${cuestionario.bloqueActual}"/>
+
+                <div th:each="preg, stat : ${cuestionario.preguntas}">
+                    <div class="pregunta-block" th:attr="data-pregunta-id=${preg.id}, data-pregunta-num=${stat.count}">
+                        <div class="pregunta-enunciado" th:text="${preg.enunciado}">¿Pregunta?</div>
+
+                        <label class="opcion-item" th:each="item : ${preg.respuestas}">
+                            <input type="radio"
+                                   th:name="'pregunta_' + ${preg.id}"
+                                   th:value="${item.id}"/>
+                            <span th:text="${item.descripcion}">Opción de respuesta</span>
+                        </label>
+                    </div>
+
+                    <hr class="separador" th:if="${!stat.last}"/>
+                </div>
+
+                <div class="actions">
+                    <button type="submit" class="btn-primary"
+                            th:text="${cuestionario.bloqueActual == cuestionario.totalBloques} ? '» FINALIZAR' : '» SIGUIENTE'">
+                        » SIGUIENTE
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    function reproducirAlertaSuave() {
+        try {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            const ctx = new AudioCtx();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(440, ctx.currentTime);
+            gain.gain.setValueAtTime(0.08, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start();
+            osc.stop(ctx.currentTime + 0.25);
+        } catch (e) {
+            // Si el navegador bloquea el audio, mantiene el aviso visual
+        }
+    }
+
+    document.getElementById('formBloque').addEventListener('submit', function (e) {
+        const bloques = document.querySelectorAll('.pregunta-block');
+        const faltantes = [];
+
+        bloques.forEach(bloque => {
+            const id = bloque.getAttribute('data-pregunta-id');
+            const num = bloque.getAttribute('data-pregunta-num');
+            const marcada = bloque.querySelector(`input[name="pregunta_${id}"]:checked`);
+            if (!marcada) {
+                bloque.classList.add('sin-responder');
+                faltantes.push(`Pregunta ${num}`);
+            } else {
+                bloque.classList.remove('sin-responder');
+            }
+        });
+
+        if (faltantes.length > 0) {
+            e.preventDefault();
+            const errorBox = document.getElementById('errorBox');
+            errorBox.textContent = 'Debe responder todas las preguntas del bloque antes de continuar. Faltan: ' + faltantes.join(', ') + '.';
+            errorBox.classList.add('visible');
+            reproducirAlertaSuave();
+        }
+    });
+</script>
+</body>
+</html>
