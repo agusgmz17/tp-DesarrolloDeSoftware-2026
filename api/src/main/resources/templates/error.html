@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${titulo != null ? titulo + ' - Capit@l Humano' : 'Aviso - Capit@l Humano'}">Aviso - Capit@l Humano</title>
+    <th:block th:replace="~{fragmentos/barravioleta :: estilos}"></th:block>
+    <style>
+        .contenido {
+            max-width: 960px;
+            margin: 60px auto;
+            padding: 0 1rem 3rem;
+        }
+        .tarjeta {
+            background: #eee;
+            border: 1px solid #bbb;
+            border-radius: 28px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, .35);
+            padding: 2.25rem 2rem;
+            margin: 0 auto;
+            max-width: 520px;
+            text-align: center;
+        }
+        .icono-estado {
+            font-size: 2.5rem;
+            margin-bottom: 0.75rem;
+            display: block;
+        }
+        h1.titulo {
+            font-weight: 500;
+            font-size: 28px;
+            color: #1a1a1a;
+            margin: 0 0 1rem;
+        }
+        .codigo-error {
+            display: inline-block;
+            margin-bottom: 0.9rem;
+            padding: 0.2rem 0.75rem;
+            border-radius: 999px;
+            background-color: #fde8e8;
+            color: #b00020;
+            border: 1px solid #f5c2c7;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+        .mensaje {
+            margin: 0;
+            font-size: 1rem;
+            line-height: 1.5;
+            color: #333;
+        }
+        .acciones {
+            display: flex;
+            justify-content: center;
+            margin-top: 2rem;
+        }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: .45rem;
+            border: 1px solid #1a0b4d;
+            border-radius: 30px;
+            background-color: #1a0b4d;
+            color: #fff;
+            padding: 0.6rem 1.5rem;
+            font-family: inherit;
+            font-size: 0.95rem;
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
+            transition: transform 0.15s, background-color 0.2s;
+        }
+        .btn:hover {
+            background-color: #2c1675;
+            transform: translateY(-2px);
+        }
+        .btn:focus-visible { outline: 3px solid #6a00f4; outline-offset: 2px; }
+    </style>
+</head>
+<body>
+<div th:replace="~{fragmentos/barravioleta :: barravioleta('/menu')}"></div>
+
+<main class="contenido">
+    <section class="tarjeta" role="alert">
+        <span class="icono-estado" aria-hidden="true" th:text="${enDesarrollo} ? '🚧' : '⚠️'">🚧</span>
+        <h1 class="titulo" th:text="${titulo}">Funcionalidad en desarrollo</h1>
+        <div class="codigo-error" th:if="${!enDesarrollo and codigoError != null}"
+             th:text="'Error ' + ${codigoError}">Error 500</div>
+        <p class="mensaje" th:text="${mensaje}">
+            Esta funcionalidad aún se encuentra en desarrollo y no está disponible por el momento.
+        </p>
+        <div class="acciones">
+            <a class="btn" th:href="@{/menu}">Volver al Menú Principal</a>
+        </div>
+    </section>
+</main>
+</body>
+</html>

@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <th:block th:replace="~{fragmentos/barravioleta :: estilos}"></th:block>
+    <title>Selección de Evaluación - Capit@l Humano</title>
+    <style>
+        main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 30px 20px;
+        }
+        h1 {
+            font-weight: 500;
+            font-size: 1.6rem;
+            margin-bottom: 24px;
+        }
+        .card-evaluaciones {
+            background-color: #e4e4e7;
+            border: 1px solid #888;
+            border-radius: 28px;
+            padding: 26px 36px 32px;
+            width: 680px;
+            max-width: 95%;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.12);
+        }
+        .puesto-titulo {
+            font-size: 1.05rem;
+            color: #444;
+            margin-bottom: 22px;
+        }
+        .subtitulo-tabla {
+            font-weight: 700;
+            font-size: 0.95rem;
+            color: #111;
+            margin-bottom: 8px;
+        }
+        .contenido-card {
+            display: flex;
+            align-items: flex-start;
+            gap: 28px;
+        }
+        .tabla-scroll {
+            flex: 1;
+            max-height: 185px;
+            overflow-y: auto;
+            border: 1px solid #999;
+            background: white;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: center;
+            font-size: 0.95rem;
+        }
+        thead th {
+            background-color: #130b42;
+            color: white;
+            font-weight: 600;
+            padding: 10px 14px;
+            position: sticky;
+            top: 0;
+        }
+        tbody td {
+            padding: 10px 14px;
+            border-bottom: 1px solid #bbb;
+        }
+        input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            accent-color: #130b42;
+            cursor: pointer;
+        }
+        .btn-seleccionar-todas {
+            background-color: #0288d1;
+            color: white;
+            border: none;
+            border-radius: 20px;
+            padding: 9px 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 8px;
+            white-space: nowrap;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.18);
+        }
+        .btn-seleccionar-todas:hover {
+            background-color: #0277bd;
+        }
+        .barra-inferior {
+            display: flex;
+            justify-content: flex-end;
+            gap: 14px;
+            padding: 18px 35px;
+        }
+        .btn-cancelar {
+            background-color: #eef2f7;
+            color: #130b42;
+            border: 1px solid #9ab;
+            border-radius: 20px;
+            padding: 8px 22px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
+        }
+        .btn-emitir {
+            background-color: #130b42;
+            color: white;
+            border: none;
+            border-radius: 20px;
+            padding: 8px 24px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        .btn-emitir:disabled {
+            background-color: #b0b3b8;
+            color: #f4f4f4;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body>
+<div th:replace="~{fragmentos/barravioleta :: barravioleta('/orden-merito')}"></div>
+
+<main>
+    <h1>Selección de Evaluación  📈</h1>
+
+    <form id="formEvaluaciones" class="card-evaluaciones" th:action="@{/orden-merito/generar}" method="post">
+        <input type="hidden" name="idPuesto" th:value="${puestoSeleccionado.id}">
+
+        <div class="puesto-titulo">
+            Puesto Seleccionado: <span th:text="${puestoSeleccionado.nombrePuesto}">Analista Programador Senior</span>
+        </div>
+
+        <div class="subtitulo-tabla">Seleccione las evaluaciones:</div>
+
+        <div class="contenido-card">
+            <div class="tabla-scroll">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>Seleccionar</th>
+                        <th>N°. Evaluación</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="eval : ${evaluaciones}">
+                        <td>
+                            <input type="checkbox" name="evaluacionesSeleccionadas"
+                                   th:value="${eval.id}" class="chk-eval" onchange="actualizarBotonEmitir()">
+                        </td>
+                        <td th:text="'E' + ${#numbers.formatInteger(eval.id, 3)}">E001</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <button type="button" class="btn-seleccionar-todas" id="btnToggleTodas" onclick="toggleSeleccionarTodas()">
+                SELECCIONAR TODAS
+            </button>
+        </div>
+    </form>
+</main>
+
+<div class="barra-inferior">
+    <a th:href="@{/orden-merito}" class="btn-cancelar"> CANCELAR</a>
+    <button type="submit" form="formEvaluaciones" id="btnEmitirOrden" class="btn-emitir" disabled>
+        Emitir Orden
+    </button>
+</div>
+
+<script>
+    function actualizarBotonEmitir() {
+        const checkboxes = document.querySelectorAll('.chk-eval');
+        const algunoMarcado = Array.from(checkboxes).some(chk => chk.checked);
+        document.getElementById('btnEmitirOrden').disabled = !algunoMarcado;
+    }
+
+    function toggleSeleccionarTodas() {
+        const checkboxes = document.querySelectorAll('.chk-eval');
+        const todasMarcadas = Array.from(checkboxes).every(chk => chk.checked);
+        checkboxes.forEach(chk => chk.checked = !todasMarcadas);
+        actualizarBotonEmitir();
+    }
+</script>
+
+</body>
+</html>

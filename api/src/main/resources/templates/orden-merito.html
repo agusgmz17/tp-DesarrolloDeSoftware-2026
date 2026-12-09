@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <th:block th:replace="~{fragmentos/barravioleta :: estilos}"></th:block>
+    <title>Orden de Méritos - Capit@l Humano</title>
+    <style>
+        body { display: flex; flex-direction: column;
+        }
+        main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 25px 20px;
+        }
+        h1 {
+            font-weight: 500;
+            font-size: 1.6rem;
+            margin-bottom: 18px;
+        }
+        .card-busqueda {
+            background-color: #e4e4e7;
+            border: 1px solid #888;
+            border-radius: 36px;
+            padding: 20px 34px 16px;
+            width: 720px;
+            max-width: 95%;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.12);
+        }
+        .fila-campos {
+            display: flex;
+            gap: 24px;
+            margin-bottom: 14px;
+        }
+        .campo {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+        }
+        .campo label {
+            font-size: 0.85rem;
+            margin-bottom: 4px;
+            color: #222;
+        }
+        .campo input {
+            padding: 7px 14px;
+            border-radius: 16px;
+            border: 1px solid #aaa;
+            outline: none;
+            font-size: 0.9rem;
+            background: white;
+        }
+        .contenedor-buscar {
+            display: flex;
+            justify-content: center;
+        }
+        .btn-oscuro {
+            background-color: #130b42;
+            color: white;
+            border: none;
+            border-radius: 20px;
+            padding: 7px 24px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+        .btn-oscuro:hover {
+            background-color: #23176e;
+        }
+        .btn-tabla {
+            padding: 5px 16px;
+            font-size: 0.8rem;
+        }
+        .seccion-resultados {
+            width: 820px;
+            max-width: 95%;
+            margin-top: 28px;
+        }
+        .titulo-resultados {
+            font-size: 1.2rem;
+            font-weight: 500;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .tabla-contenedor {
+            max-height: 240px;
+            overflow-y: auto;
+            border: 1px solid #ccc;
+            background: white;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: center;
+            font-size: 0.9rem;
+        }
+        thead th {
+            background-color: #e4e4e7;
+            color: #222;
+            font-weight: 600;
+            padding: 10px 12px;
+            border-bottom: 1px solid #bbb;
+            position: sticky;
+            top: 0;
+        }
+        tbody td {
+            padding: 9px 12px;
+            border-bottom: 1px solid #ddd;
+        }
+        tbody tr:hover {
+            background-color: #f9f9fb;
+        }
+        .sin-resultados {
+            background: white;
+            padding: 16px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            text-align: center;
+            color: #555;
+        }
+        .barra-inferior {
+            display: flex;
+            justify-content: flex-end;
+            gap: 14px;
+            padding: 18px 35px;
+        }
+        .btn-cancelar {
+            background-color: #eef2f7;
+            color: #130b42;
+            border: 1px solid #9ab;
+            border-radius: 20px;
+            padding: 7px 22px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .alerta-error {
+            background-color: #f8d7da;
+            color: #b02a37;
+            border: 1px solid #f1aeb5;
+            border-radius: 12px;
+            padding: 10px 18px;
+            margin-top: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.9rem;
+            font-weight: 500;
+            position: fixed;
+            bottom: 60px;
+        }
+        .alerta-error-texto {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .icono-error {
+            background-color: #dc3545;
+            color: white;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            font-weight: bold;
+        }
+        .btn-cerrar-alerta {
+            background: none;
+            border: none;
+            color: #b02a37;
+            font-size: 1.1rem;
+            cursor: pointer;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+<header th:replace="~{fragmentos/barravioleta :: barravioleta('/menu')}"></header>
+<main>
+    <h1>Orden de Méritos 📈</h1>
+    <form class="card-busqueda" th:action="@{/orden-merito/buscar}" method="get" onsubmit="return validarBusqueda()">
+        <div class="fila-campos">
+            <div class="campo">
+                <label for="codigo">Código</label>
+                <input type="text" id="codigo" name="codigo" placeholder="Ingrese código" th:value="${codigoBuscado}">
+            </div>
+            <div class="campo">
+                <label for="puesto">Puesto</label>
+                <input type="text" id="puesto" name="puesto" placeholder="Ingrese puesto" th:value="${puestoBuscado}">
+            </div>
+            <div class="campo">
+                <label for="empresa">Empresa</label>
+                <input type="text" id="empresa" name="empresa" placeholder="Ingrese empresa" th:value="${empresaBuscada}">
+            </div>
+        </div>
+
+        <div class="contenedor-buscar">
+            <button type="submit" class="btn-oscuro">🔍 BUSCAR</button>
+        </div>
+    </form>
+
+
+    <div class="seccion-resultados" th:if="${busquedaRealizada}">
+        <div class="titulo-resultados">📑 Resultados</div>
+
+        <div th:if="${#lists.isEmpty(resultados)}" class="sin-resultados">
+            No se encontraron puestos que coincidan con los criterios ingresados.
+        </div>
+
+        <div th:if="${!#lists.isEmpty(resultados)}" class="tabla-contenedor">
+            <div class="alerta-error" th:if="${errorEmision != null}" id="alertaErrorEmision">
+                <div class="alerta-error-texto">
+                    <span class="icono-error">✕</span>
+                    <span th:text="${errorEmision}">El puesto seleccionado no posee evaluaciones completas</span>
+                </div>
+                <button type="button" class="btn-cerrar-alerta"
+                        onclick="document.getElementById('alertaErrorEmision').style.display='none'">✕</button>
+            </div>
+            <table>
+                <thead>
+                <tr>
+                    <th>Código</th>
+                    <th>Puesto</th>
+                    <th>Empresa</th>
+                    <th>Candidatos</th>
+                    <th>Eval. Completas</th>
+                    <th>Seleccionar</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="item : ${resultados}">
+                    <td th:text="${item.codigo}">C001</td>
+                    <td th:text="${item.nombrePuesto}">Analista Programador Senior</td>
+                    <td th:text="${item.empresa}">TechSolutions S.A.</td>
+                    <td th:text="${item.cantidadCandidatos}">8</td>
+                    <td th:text="${item.evaluacionesCompletas}">3</td>
+                    <td>
+                        <a th:href="@{/orden-merito/emitir/{id}(id=${item.id}, codigo=${codigoBuscado}, puesto=${puestoBuscado}, empresa=${empresaBuscada})}"
+                           class="btn-oscuro btn-tabla">Emitir Orden</a>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+
+<div id="alerta-validacion" class="alerta-error" style="display: none;">
+    <div class="alerta-error-texto">
+        <span class="icono-error"> X </span>
+        <span id="texto-alerta validacion"> Debe ingresar al menos un criterio de búsqueda. </span>
+    </div>
+    <button type="button" class="btn-cerrar-alerta" onclick="cerrarAlertaValidacion()">✕</button>
+</div>
+<div class="barra-inferior">
+    <a th:href="@{/menu}" class="btn-cancelar">CANCELAR</a>
+    <button type="button" class="btn-oscuro">» ACEPTAR</button>
+</div>
+
+<script>
+    function validarBusqueda() {
+        const codigo = document.getElementById('codigo').value.trim();
+        const puesto = document.getElementById('puesto').value.trim();
+        const empresa = document.getElementById('empresa').value.trim();
+
+        if (!codigo && !puesto && !empresa) {
+            document.getElementById('alerta-validacion').style.display='flex';
+            return false;
+        }
+        return true;
+    }
+    function cerrarAlertaValidacion(){
+        document.getElementById('alerta-validacion').style.display='none';
+    }
+</script>
+
+</body>
+</html>

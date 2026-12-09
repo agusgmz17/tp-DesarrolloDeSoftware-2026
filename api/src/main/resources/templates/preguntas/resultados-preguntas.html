@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Resultados de preguntas - Capit@l Humano</title>
+    <!-- Trae los estilos globales de la barra y tipografía uniforme -->
+    <th:block th:replace="~{fragmentos/barravioleta :: estilos}"></th:block>
+    <style>
+        .contenido {
+            max-width: 960px;
+            margin: 50px auto;
+            padding: 0 1rem 3rem;
+        }
+        h1.titulo {
+            text-align: center;
+            font-weight: 500;
+            font-size: 2em;
+            margin: 0 0 40px;
+        }
+        .tarjeta {
+            background: #eee;
+            border: 1px solid #bbb;
+            border-radius: 28px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, .35);
+            padding: 1.75rem 2rem;
+            margin: 0 auto;
+        }
+        .tarjeta.ancha { max-width: 720px; }
+        .campos {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1.25rem 1.5rem;
+        }
+        .campo label {
+            display: block;
+            font-size: 0.9rem;
+            font-weight: 500;
+            margin-bottom: 0.35rem;
+        }
+        .campo input {
+            width: 100%;
+            padding: 0.5rem 0.9rem;
+            border: 1px solid #bbb;
+            border-radius: 999px;
+            background: #fff;
+            font-family: inherit;
+            font-size: 0.9rem;
+        }
+        .campo input:focus-visible { outline: 2px solid #6a00f4; }
+        .acciones {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 1.75rem;
+        }
+        .acciones.centro { justify-content: center; }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: .45rem;
+            border: 1px solid #1a0b4d;
+            border-radius: 30px;
+            background-color: #1a0b4d;
+            color: #fff;
+            padding: 0.55rem 1.35rem;
+            font-family: inherit;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.15s, background-color 0.2s;
+        }
+        .btn:hover:not(:disabled) {
+            background-color: #2c1675;
+            transform: translateY(-2px);
+        }
+        .btn:focus-visible { outline: 3px solid #6a00f4; outline-offset: 2px; }
+        .btn:disabled { background-color: #dcdcdc; border-color: #9aa5b8; color: #888; cursor: not-allowed; }
+        .btn.claro { background-color: #f2f2f2; color: #222; border-color: #9aa5b8; }
+        .btn.claro:hover:not(:disabled) {
+            background-color: #e2e2e2;
+            transform: translateY(-2px);
+        }
+        .btn.claro:disabled { background-color: #dcdcdc; color: #888; }
+        @media (max-width: 640px) { .campos { grid-template-columns: 1fr; } }
+
+        .resultados { max-width: 760px; margin: 3rem auto 0; }
+        .resultados h2 { font-size: 1.15rem; font-weight: 500; margin: 0 0 .5rem; }
+        .tabla-scroll { max-height: 180px; overflow-y: auto; border: 1px solid #ddd; background: #fff; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.875rem; text-align: center; }
+        thead th { position: sticky; top: 0; background: #e6e6e6; font-weight: 600; padding: .5rem; }
+        td { padding: .45rem .5rem; border: 1px solid #eee; }
+        td.sin-datos { padding: 1.25rem; color: #666; }
+        .resultados .acciones { justify-content: flex-end; gap: .75rem; margin-top: 1rem; }
+
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.45);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+            z-index: 1000;
+        }
+        .modal-overlay[hidden] { display: none; }
+        .modal-tarjeta {
+            max-width: 460px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+        }
+        .modal-mensaje {
+            margin: 0;
+            font-size: 1rem;
+            line-height: 1.5;
+            color: #111;
+        }
+        .modal-acciones {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            margin-top: 1.75rem;
+        }
+    </style>
+</head>
+<body>
+<!-- Barra unificada con enlace al menú principal -->
+<div th:replace="~{fragmentos/barravioleta :: barravioleta('/menu')}"></div>
+
+<main class="contenido">
+    <h1 class="titulo">Preguntas <span aria-hidden="true">&#10067;</span></h1>
+
+    <form class="tarjeta ancha" method="get" th:action="@{/preguntas/buscar}">
+        <div class="campos">
+            <div class="campo">
+                <label for="competencia">Competencia</label>
+                <input id="competencia" name="competencia" type="text" th:value="${competencia}" placeholder="Ingrese competencia">
+            </div>
+            <div class="campo">
+                <label for="factor">Factor</label>
+                <input id="factor" name="factor" type="text" th:value="${factor}" placeholder="Ingrese factor">
+            </div>
+            <div class="campo">
+                <label for="nombre">Nombre de Pregunta</label>
+                <input id="nombre" name="nombre" type="text" th:value="${nombre}" placeholder="Ingrese pregunta">
+            </div>
+        </div>
+        <div class="acciones centro">
+            <button class="btn" type="submit">&#128269; Buscar</button>
+        </div>
+    </form>
+
+    <section class="resultados" aria-labelledby="titulo-resultados">
+        <h2 id="titulo-resultados">&#128100; Resultados Preguntas</h2>
+        <div class="tabla-scroll">
+            <table>
+                <thead>
+                <tr><th scope="col">Seleccionar</th><th scope="col">Competencia</th><th scope="col">Factor</th><th scope="col">Pregunta</th></tr>
+                </thead>
+                <tbody>
+                <tr th:each="p : ${preguntas}">
+                    <td>
+                        <input type="radio" name="idSeleccionado" th:value="${p.id}"
+                               th:attr="data-nombre=${p.nombre}" aria-label="Seleccionar pregunta">
+                    </td>
+                    <td th:text="${p.nombreCompetencia}">COMPETENCIA1</td>
+                    <td th:text="${p.nombreFactor}">FACTOR1</td>
+                    <td th:text="${p.nombre}">PREGUNTA1</td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(preguntas)}">
+                    <td class="sin-datos" colspan="4">No se encontraron preguntas con esos criterios.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="acciones">
+            <button id="btn-eliminar" class="btn claro" type="button" disabled>&#128465; Eliminar</button>
+            <button id="btn-modificar" class="btn" type="button" th:attr="data-error-url=@{/error}" disabled>&#9998; Modificar</button>
+        </div>
+    </section>
+
+    <!-- CU023 - Paso 2: Modal de confirmación de baja -->
+    <div id="modal-confirmar-eliminar" class="modal-overlay" role="dialog" aria-modal="true"
+         aria-labelledby="modal-confirmar-mensaje" hidden>
+        <div class="tarjeta modal-tarjeta">
+            <p id="modal-confirmar-mensaje" class="modal-mensaje"></p>
+            <form method="post" th:action="@{/preguntas/eliminar}">
+                <input type="hidden" id="input-id-eliminar" name="idSeleccionado">
+                <input type="hidden" name="competencia" th:value="${competencia}">
+                <input type="hidden" name="factor" th:value="${factor}">
+                <input type="hidden" name="nombre" th:value="${nombre}">
+                <div class="modal-acciones">
+                    <button id="btn-cancelar-modal" class="btn claro" type="button">CANCELAR</button>
+                    <button class="btn" type="submit">ELIMINAR</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- CU023 - Paso 3 y 4: Modal de éxito tras baja lógica -->
+    <div id="modal-exito-eliminar" class="modal-overlay" role="dialog" aria-modal="true"
+         aria-labelledby="modal-exito-mensaje" th:if="${mensajeExito}">
+        <div class="tarjeta modal-tarjeta">
+            <p id="modal-exito-mensaje" class="modal-mensaje" th:text="${mensajeExito}"></p>
+            <div class="modal-acciones">
+                <button id="btn-aceptar-exito" class="btn" type="button">ACEPTAR</button>
+            </div>
+        </div>
+    </div>
+</main>
+
+<script>
+    (function () {
+        const radios = document.querySelectorAll('input[name="idSeleccionado"]');
+        const btnEliminar = document.getElementById('btn-eliminar');
+        const btnModificar = document.getElementById('btn-modificar');
+
+        const modalConfirmar = document.getElementById('modal-confirmar-eliminar');
+        const mensajeConfirmar = document.getElementById('modal-confirmar-mensaje');
+        const inputIdEliminar = document.getElementById('input-id-eliminar');
+        const btnCancelarModal = document.getElementById('btn-cancelar-modal');
+
+        const modalExito = document.getElementById('modal-exito-eliminar');
+        const btnAceptarExito = document.getElementById('btn-aceptar-exito');
+
+        function obtenerSeleccionado() {
+            return Array.from(radios).find(function (r) { return r.checked; }) || null;
+        }
+
+        function actualizarBotones() {
+            const haySeleccion = obtenerSeleccionado() !== null;
+            btnEliminar.disabled = !haySeleccion;
+            btnModificar.disabled = !haySeleccion;
+        }
+
+        radios.forEach(function (radio) {
+            radio.addEventListener('change', actualizarBotones);
+        });
+        actualizarBotones();
+
+        btnModificar.addEventListener('click', function () {
+            const errorUrl = btnModificar.getAttribute('data-error-url');
+            if (!btnModificar.disabled && errorUrl) {
+                window.location.href = errorUrl;
+            }
+        });
+
+        btnEliminar.addEventListener('click', function () {
+            const seleccionado = obtenerSeleccionado();
+            if (!seleccionado) {
+                return;
+            }
+            const nombrePregunta = seleccionado.getAttribute('data-nombre') || '';
+            inputIdEliminar.value = seleccionado.value;
+            mensajeConfirmar.textContent =
+                'Los datos de la pregunta ' + nombrePregunta + ' serán eliminados del sistema';
+            modalConfirmar.hidden = false;
+            btnCancelarModal.focus();
+        });
+
+        function cerrarModalConfirmar() {
+            modalConfirmar.hidden = true;
+        }
+
+        btnCancelarModal.addEventListener('click', cerrarModalConfirmar);
+
+        document.addEventListener('keydown', function (event) {
+            if (!modalConfirmar.hidden && event.key === 'Escape') {
+                cerrarModalConfirmar();
+            }
+        });
+
+        if (modalExito) {
+            function cerrarModalExito() {
+                modalExito.hidden = true;
+                document.removeEventListener('keydown', cerrarConCualquierTecla);
+            }
+
+            function cerrarConCualquierTecla(event) {
+                if (!modalExito.hidden) {
+                    event.preventDefault();
+                    cerrarModalExito();
+                }
+            }
+
+            btnAceptarExito.addEventListener('click', cerrarModalExito);
+            btnAceptarExito.focus();
+            document.addEventListener('keydown', cerrarConCualquierTecla);
+        }
+    })();
+</script>
+</body>
+</html>
