@@ -1,26 +1,20 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
 body {
-  background: var(--background);
-  color: var(--foreground);
+  background-color: #F7F7F7;
+  color: #171717;
   font-family: Arial, Helvetica, sans-serif;
+}
+
+/* Base visual compartida - Capit@l Humano */
+.btn-primario {
+  @apply rounded-full bg-[#0D0A40] text-white font-semibold uppercase tracking-wide px-7 py-2 text-sm shadow-sm hover:bg-[#1a1566] transition-colors disabled:opacity-50 cursor-pointer;
+}
+
+.btn-secundario {
+  @apply rounded-full bg-[#EFEFEF] text-gray-800 font-medium uppercase tracking-wide px-7 py-2 text-sm border border-[#8FA8C8] hover:bg-gray-200 transition-colors cursor-pointer;
+}
+
+.input-ch {
+  @apply w-full bg-white border border-gray-400 rounded-sm px-3 py-1.5 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:border-[#5B00FF] focus:ring-1 focus:ring-[#5B00FF];
 }

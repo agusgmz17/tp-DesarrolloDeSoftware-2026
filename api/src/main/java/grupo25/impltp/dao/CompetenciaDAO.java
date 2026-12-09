@@ -6,4 +6,8 @@ import java.util.List;
 
 public interface CompetenciaDAO extends JpaRepository<Competencia, Long> {
     List<Competencia> findByEliminadoFalse();
+
+    boolean existsByCodigoIgnoreCaseAndEliminadoFalse(String codigo);
+
+    boolean existsByNombreIgnoreCaseAndEliminadoFalse(String nombre);
 }

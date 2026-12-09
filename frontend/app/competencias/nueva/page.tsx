@@ -3,64 +3,89 @@
 import { useState, FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
-interface Competencia {
-    codigo: string;
-    nombre: string;
-    descripcion: string;
-}
-
-// Datos temporales para probar duplicados hasta conectar con Spring Boot (/api)
-const COMPETENCIAS_MOCK: Competencia[] = [
-    { codigo: "COMP01", nombre: "LIDERAZGO", descripcion: "CAPACIDAD DE GUIAR EQUIPOS" },
-    { codigo: "COMP02", nombre: "COMUNICACION", descripcion: "EXPRESION CLARA Y EFECTIVA" },
-];
+const API_URL = "http://localhost:8080/api/competencias";
 
 export default function AltaCompetenciaPage() {
     const router = useRouter();
 
-    const [competencias, setCompetencias] = useState<Competencia[]>(COMPETENCIAS_MOCK);
     const [codigo, setCodigo] = useState("");
     const [nombre, setNombre] = useState("");
     const [descripcion, setDescripcion] = useState("");
 
     const [errores, setErrores] = useState<string[]>([]);
+    const [camposConError, setCamposConError] = useState<{
+        codigo?: boolean;
+        nombre?: boolean;
+        descripcion?: boolean;
+    }>({});
+    const [guardando, setGuardando] = useState(false);
     const [competenciaCreada, setCompetenciaCreada] = useState<string | null>(null);
 
-    const handleSubmit = (e: FormEvent) => {
+    const handleSubmit = async (e: FormEvent) => {
         e.preventDefault();
         const listaErrores: string[] = [];
+        const nuevosCamposError: {
+            codigo?: boolean;
+            nombre?: boolean;
+            descripcion?: boolean;
+        } = {};
 
-        // FA 2.A: Validar campos vacíos (todos juntos)
-        if (!codigo.trim()) listaErrores.push("El campo Código es obligatorio.");
-        if (!nombre.trim()) listaErrores.push("El campo Nombre es obligatorio.");
-        if (!descripcion.trim()) listaErrores.push("El campo Descripción es obligatorio.");
+        if (!codigo.trim()) {
+            listaErrores.push("El campo Código es obligatorio.");
+            nuevosCamposError.codigo = true;
+        }
+        if (!nombre.trim()) {
+            listaErrores.push("El campo Nombre es obligatorio.");
+            nuevosCamposError.nombre = true;
+        }
+        if (!descripcion.trim()) {
+            listaErrores.push("El campo Descripción es obligatorio.");
+            nuevosCamposError.descripcion = true;
+        }
 
         if (listaErrores.length > 0) {
             setErrores(listaErrores);
+            setCamposConError(nuevosCamposError);
             return;
         }
 
-        // FA 2.B: Validar si el código o nombre ya existen
-        const existeCodigo = competencias.some((c) => c.codigo === codigo.trim());
-        const existeNombre = competencias.some((c) => c.nombre === nombre.trim());
-
-        if (existeCodigo) listaErrores.push(`El código "${codigo.trim()}" ya existe.`);
-        if (existeNombre) listaErrores.push(`El nombre "${nombre.trim()}" ya existe.`);
-
-        if (listaErrores.length > 0) {
-            setErrores(listaErrores);
-            return;
-        }
-
-        // Paso 3: Registrar la competencia (luego acá irá el fetch POST a /api/competencias)
-        const nueva: Competencia = {
-            codigo: codigo.trim(),
-            nombre: nombre.trim(),
-            descripcion: descripcion.trim(),
-        };
-        setCompetencias([...competencias, nueva]);
+        setGuardando(true);
         setErrores([]);
-        setCompetenciaCreada(nueva.nombre);
+        setCamposConError({});
+
+        try {
+            const response = await fetch(API_URL, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    codigo: codigo.trim(),
+                    nombre: nombre.trim(),
+                    descripcion: descripcion.trim(),
+                }),
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                const errs: string[] = data.errores || [
+                    "Ocurrió un error al guardar la competencia.",
+                ];
+                setErrores(errs);
+                setCamposConError({
+                    codigo: errs.some((m) => m.toLowerCase().includes("código")),
+                    nombre: errs.some((m) => m.toLowerCase().includes("nombre")),
+                });
+                return;
+            }
+
+            setCompetenciaCreada(data.nombre);
+        } catch {
+            setErrores([
+                "No se pudo conectar con el servidor. Verificá que Spring Boot esté corriendo en el puerto 8080.",
+            ]);
+        } finally {
+            setGuardando(false);
+        }
     };
 
     const handleCargarOtra = () => {
@@ -68,6 +93,7 @@ export default function AltaCompetenciaPage() {
         setNombre("");
         setDescripcion("");
         setErrores([]);
+        setCamposConError({});
         setCompetenciaCreada(null);
     };
 
@@ -77,123 +103,167 @@ export default function AltaCompetenciaPage() {
     };
 
     return (
-        <div className="min-h-screen bg-gray-100 text-gray-900">
-            {/* Barra superior Capit@l Humano */}
-            <header className="bg-purple-800 text-white px-6 py-4 flex justify-between items-center shadow">
-                <span className="font-semibold text-lg">Alta de Competencia</span>
-                <span className="font-bold text-xl tracking-wide">Capit@l Humano</span>
-            </header>
-
-            <main className="max-w-xl mx-auto mt-10 bg-white p-8 rounded-xl shadow-md">
-                <h1 className="text-2xl font-bold mb-6 text-gray-800">
-                    Nueva Competencia
+        <main className="max-w-2xl mx-auto px-6 py-10">
+            <div className="flex items-center justify-center gap-3 mb-10">
+                <h1 className="text-3xl font-semibold text-gray-900">
+                    Dar de alta competencia
                 </h1>
+                <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    className="h-7 w-7 text-gray-900"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    strokeWidth={2}
+                >
+                    <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                    />
+                </svg>
+            </div>
 
-                {/* Cartel de errores en posición fija (no tapa campos ni botones) */}
-                {errores.length > 0 && (
-                    <div className="mb-6 p-4 rounded-lg bg-red-50 border border-red-300 text-red-800">
-                        <p className="font-semibold mb-1">Revisá los siguientes errores:</p>
-                        <ul className="list-disc list-inside text-sm space-y-1">
-                            {errores.map((err, index) => (
-                                <li key={index}>{err}</li>
-                            ))}
-                        </ul>
-                    </div>
-                )}
-
-                <form onSubmit={handleSubmit} className="space-y-5">
+            <form onSubmit={handleSubmit} className="space-y-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                     <div>
-                        <label htmlFor="codigo" className="block text-sm font-medium mb-1">
-                            Código *
+                        <label
+                            htmlFor="codigo"
+                            className={`block text-sm font-medium mb-1 ${
+                                camposConError.codigo
+                                    ? "text-red-600 font-semibold"
+                                    : "text-gray-900"
+                            }`}
+                        >
+                            Código (*)
                         </label>
                         <input
                             id="codigo"
                             type="text"
+                            maxLength={20}
                             value={codigo}
                             onChange={(e) => setCodigo(e.target.value.toUpperCase())}
-                            placeholder="EJ: COMP03"
-                            className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-purple-600"
+                            placeholder="Ingrese Código"
+                            className={`input-ch ${
+                                camposConError.codigo ? "border-red-500" : ""
+                            }`}
                         />
                     </div>
 
                     <div>
-                        <label htmlFor="nombre" className="block text-sm font-medium mb-1">
-                            Nombre *
+                        <label
+                            htmlFor="nombre"
+                            className={`block text-sm font-medium mb-1 ${
+                                camposConError.nombre
+                                    ? "text-red-600 font-semibold"
+                                    : "text-gray-900"
+                            }`}
+                        >
+                            Nombre de la competencia (*)
                         </label>
                         <input
                             id="nombre"
                             type="text"
+                            maxLength={100}
                             value={nombre}
                             onChange={(e) => setNombre(e.target.value.toUpperCase())}
-                            placeholder="EJ: TRABAJO EN EQUIPO"
-                            className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-purple-600"
+                            placeholder="Ingrese Nombre de la Competencia"
+                            className={`input-ch ${
+                                camposConError.nombre ? "border-red-500" : ""
+                            }`}
                         />
                     </div>
+                </div>
 
-                    <div>
-                        <label htmlFor="descripcion" className="block text-sm font-medium mb-1">
-                            Descripción *
-                        </label>
-                        <textarea
-                            id="descripcion"
-                            rows={3}
-                            value={descripcion}
-                            onChange={(e) => setDescripcion(e.target.value.toUpperCase())}
-                            placeholder="DESCRIPCIÓN DE LA COMPETENCIA"
-                            className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-purple-600"
-                        />
-                    </div>
+                <div>
+                    <label
+                        htmlFor="descripcion"
+                        className={`block text-sm font-medium mb-1 ${
+                            camposConError.descripcion
+                                ? "text-red-600 font-semibold"
+                                : "text-gray-900"
+                        }`}
+                    >
+                        Descripción (*)
+                    </label>
+                    <textarea
+                        id="descripcion"
+                        rows={4}
+                        maxLength={500}
+                        value={descripcion}
+                        onChange={(e) => setDescripcion(e.target.value.toUpperCase())}
+                        placeholder="Descripción de la competencia"
+                        className={`input-ch resize-none ${
+                            camposConError.descripcion ? "border-red-500" : ""
+                        }`}
+                    />
+                </div>
 
-                    <div className="flex justify-end gap-3 pt-2">
+                <div className="pt-4">
+                    {errores.length > 0 && (
+                        <div className="mb-5 flex justify-end">
+                            <div className="bg-[#FFE8E8] border border-red-200 text-red-700 px-4 py-2.5 rounded-md text-xs flex items-start gap-2 max-w-md shadow-sm">
+                <span className="font-bold text-red-600 text-sm leading-none">
+                  !
+                </span>
+                                <div>
+                                    <span className="font-semibold">ERROR: </span>
+                                    {errores.join(" ")}
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    <div className="flex justify-end gap-4">
                         <button
                             type="button"
                             onClick={() => router.push("/")}
-                            className="px-5 py-2 rounded-lg border border-gray-400 text-gray-700 hover:bg-gray-100"
+                            className="btn-secundario"
                         >
-                            Cancelar
+                            CANCELAR
                         </button>
                         <button
                             type="submit"
-                            className="px-5 py-2 rounded-lg bg-blue-900 text-white font-medium hover:bg-blue-800"
+                            disabled={guardando}
+                            className="btn-primario"
                         >
-                            Aceptar
+                            {guardando ? "GUARDANDO..." : "ACEPTAR"}
                         </button>
                     </div>
-                </form>
-            </main>
+                </div>
+            </form>
 
-            {/* Modal de confirmación (Pasos 3 a 5) */}
             {competenciaCreada && (
-                <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4">
-                    <div className="bg-white rounded-xl shadow-lg max-w-md w-full overflow-hidden">
-                        <div className="bg-green-700 text-white px-5 py-3 font-semibold">
-                            Operación exitosa
+                <div className="fixed inset-0 bg-black/40 flex items-center justify-center p-4 z-50">
+                    <div className="bg-white rounded-xl shadow-xl border border-gray-300 max-w-md w-full overflow-hidden">
+                        <div className="bg-[#6BBF4E] text-white px-5 py-3 font-medium text-lg">
+                            Información Guardada
                         </div>
-                        <div className="p-6">
-                            <p className="text-gray-800 mb-6">
+                        <div className="p-8 text-center">
+                            <p className="text-gray-800 text-base mb-8">
                                 La competencia <strong>{competenciaCreada}</strong> se ha creado
                                 correctamente. ¿Desea cargar otra?
                             </p>
-                            <div className="flex justify-end gap-3">
-                                <button
-                                    type="button"
-                                    onClick={handleFinalizar}
-                                    className="px-5 py-2 rounded-lg border border-gray-400 text-gray-700 hover:bg-gray-100"
-                                >
-                                    NO
-                                </button>
+                            <div className="flex justify-center gap-8">
                                 <button
                                     type="button"
                                     onClick={handleCargarOtra}
-                                    className="px-5 py-2 rounded-lg bg-blue-900 text-white font-medium hover:bg-blue-800"
+                                    className="px-8 py-2 border border-gray-400 bg-white text-gray-800 text-sm hover:bg-gray-100 cursor-pointer"
                                 >
                                     SI
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={handleFinalizar}
+                                    className="px-8 py-2 border border-gray-400 bg-[#D9D9D9] text-gray-800 text-sm hover:bg-gray-300 cursor-pointer"
+                                >
+                                    NO
                                 </button>
                             </div>
                         </div>
                     </div>
                 </div>
             )}
-        </div>
+        </main>
     );
 }
