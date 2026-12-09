@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Alta de Factor - Capit@l Humano</title>
+    <th:block th:replace="~{fragmentos/barravioleta :: estilos}"></th:block>
+    <style>
+        .contenido {
+            max-width: 960px;
+            margin: 50px auto;
+            padding: 0 1rem 3rem;
+        }
+        h1.titulo {
+            text-align: center;
+            font-weight: 500;
+            font-size: 2em;
+            margin: 0 0 32px;
+        }
+        .alerta-error {
+            max-width: 560px;
+            margin: 0 auto 1.25rem;
+            padding: 0.85rem 1.25rem;
+            background-color: #fde8e8;
+            color: #b00020;
+            border: 1px solid #f5c2c7;
+            border-radius: 16px;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+        .alerta-error ul {
+            margin: 0.4rem 0 0 1.2rem;
+            padding: 0;
+        }
+        .alerta-exito {
+            max-width: 560px;
+            margin: 0 auto;
+            padding: 1.5rem 2rem;
+            background-color: #e8f5e9;
+            color: #1b5e20;
+            border: 1px solid #a5d6a7;
+            border-radius: 28px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, .2);
+            text-align: center;
+            font-size: 1rem;
+            font-weight: 500;
+        }
+        .tarjeta {
+            background: #eee;
+            border: 1px solid #bbb;
+            border-radius: 28px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, .35);
+            padding: 1.75rem 2rem;
+            margin: 0 auto;
+            max-width: 560px;
+        }
+        .campos {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.25rem 1.5rem;
+        }
+        .campo-completo {
+            grid-column: 1 / -1;
+        }
+        .campo label {
+            display: block;
+            font-size: 0.9rem;
+            font-weight: 500;
+            margin-bottom: 0.35rem;
+        }
+        .campo input,
+        .campo select,
+        .campo textarea {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 0.55rem 0.9rem;
+            border: 1px solid #bbb;
+            border-radius: 999px;
+            background: #fff;
+            font-family: inherit;
+            font-size: 0.9rem;
+        }
+        .campo textarea {
+            border-radius: 16px;
+            min-height: 90px;
+            resize: vertical;
+        }
+        .campo input:focus-visible,
+        .campo select:focus-visible,
+        .campo textarea:focus-visible {
+            outline: 2px solid #6a00f4;
+        }
+        .acciones {
+            display: flex;
+            justify-content: space-around;
+            gap: 1rem;
+            margin-top: 1.75rem;
+        }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: .45rem;
+            border: 1px solid #1a0b4d;
+            border-radius: 30px;
+            background-color: #1a0b4d;
+            color: #fff;
+            padding: 0.55rem 1.5rem;
+            font-family: inherit;
+            font-size: 0.95rem;
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
+            transition: transform 0.15s, background-color 0.2s;
+        }
+        .btn:hover:not(:disabled) {
+            background-color: #2c1675;
+            transform: translateY(-2px);
+        }
+        .btn-secundario {
+            background-color: #fff;
+            color: #1a0b4d;
+        }
+        .btn-secundario:hover {
+            background-color: #e6e0f8;
+        }
+        .btn:focus-visible {
+            outline: 3px solid #6a00f4;
+            outline-offset: 2px;
+        }
+        @media (max-width: 640px) {
+            .campos { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<div th:replace="~{fragmentos/barravioleta :: barravioleta('/menu')}"></div>
+
+<main class="contenido">
+    <h1 class="titulo">Alta de Factor</h1>
+
+    <!-- Pasos 3, 4, 5 y 5.A: Confirmación tras crear el factor -->
+    <div th:if="${mensajeExito != null}" class="alerta-exito" role="status">
+        <p th:text="${mensajeExito}"></p>
+        <div class="acciones">
+            <a th:href="@{/factores/alta}" class="btn">SI</a>
+            <a th:href="@{/menu}" class="btn btn-secundario">NO</a>
+        </div>
+    </div>
+
+    <!-- Precondición: al menos una competencia creada en el sistema -->
+    <div th:if="${mensajeExito == null and sinCompetencias}" class="alerta-error" role="alert">
+        <p style="margin: 0; text-align: center;">
+            No es posible crear un factor porque no existen competencias cargadas en el sistema.
+        </p>
+        <div class="acciones">
+            <a th:href="@{/menu}" class="btn btn-secundario">Volver al menú</a>
+        </div>
+    </div>
+
+    <!-- Flujo Principal (Paso 1 y 2) + Flujos Alternativos 2.A, 2.B y 2.C -->
+    <div th:if="${mensajeExito == null and !sinCompetencias}">
+        <div th:if="${errores != null and !#lists.isEmpty(errores)}" class="alerta-error" role="alert">
+            <strong>Por favor corrija los siguientes errores:</strong>
+            <ul>
+                <li th:each="err : ${errores}" th:text="${err}"></li>
+            </ul>
+        </div>
+
+        <form class="tarjeta" th:action="@{/factores/alta}" th:object="${factorForm}" method="post" novalidate>
+            <div class="campos">
+                <div class="campo">
+                    <label for="codigo">Código</label>
+                    <input type="text" id="codigo" th:field="*{codigo}" placeholder="Ingrese código">
+                </div>
+
+                <div class="campo">
+                    <label for="nombre">Nombre</label>
+                    <input type="text" id="nombre" th:field="*{nombre}" placeholder="Ingrese nombre">
+                </div>
+
+                <div class="campo campo-completo">
+                    <label for="descripcion">Descripción</label>
+                    <textarea id="descripcion" th:field="*{descripcion}" placeholder="Ingrese descripción"></textarea>
+                </div>
+
+                <div class="campo">
+                    <label for="idCompetencia">Competencia</label>
+                    <select id="idCompetencia" th:field="*{idCompetencia}">
+                        <option value="">-- Seleccione --</option>
+                        <option th:each="comp : ${competencias}"
+                                th:value="${comp.id}"
+                                th:text="${comp.codigo + ' - ' + comp.nombre}">
+                        </option>
+                    </select>
+                </div>
+
+                <div class="campo">
+                    <label for="nroOrden">Nro. de orden</label>
+                    <select id="nroOrden" th:field="*{nroOrden}">
+                        <option value="">-- Seleccione --</option>
+                        <option th:each="orden : ${opcionesOrden}"
+                                th:value="${orden}"
+                                th:text="${orden}">
+                        </option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="acciones">
+                <a th:href="@{/menu}" class="btn btn-secundario">Cancelar</a>
+                <button type="submit" class="btn">Aceptar</button>
+            </div>
+        </form>
+    </div>
+</main>
+</body>
+</html>
