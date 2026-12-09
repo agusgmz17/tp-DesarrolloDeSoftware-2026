@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Cuestionario Completado - Capit@l Humano</title>
+    <th:block th:replace="~{fragmentos/barravioleta :: estilos}"></th:block>
+    <style>
+        .container {
+            max-width: 520px;
+            margin: 90px auto;
+            padding: 0 16px;
+        }
+        .card {
+            background-color: #ffffff;
+            border-radius: 16px;
+            border: 1px solid #9e9ea8;
+            overflow: hidden;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+            text-align: center;
+        }
+        .card-header {
+            background-color: #6dbd53;
+            color: #ffffff;
+            padding: 15px 22px;
+            font-size: 19px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .card-header svg {
+            width: 26px;
+            height: 26px;
+            fill: #ffffff;
+        }
+        .card-body {
+            padding: 36px 28px 30px;
+        }
+        .mensaje {
+            font-size: 18px;
+            margin: 0 0 28px 0;
+            color: #222;
+        }
+        .btn-primary {
+            display: inline-block;
+            padding: 11px 36px;
+            border-radius: 25px;
+            background-color: #140f4a;
+            color: #ffffff;
+            text-decoration: none;
+            font-size: 15px;
+            font-weight: 600;
+        }
+        .btn-primary:hover {
+            background-color: #231b75;
+        }
+        .btn-primary:focus-visible {
+            outline: 2px solid #6a00f4;
+            outline-offset: 2px;
+        }
+    </style>
+</head>
+<body>
+
+<header th:replace="~{fragmentos/barravioleta :: barravioleta('/')}"></header>
+
+<div class="container">
+    <div class="card">
+        <div class="card-header">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/>
+            </svg>
+            <span>Cuestionario Completado</span>
+        </div>
+        <div class="card-body">
+            <p class="mensaje">El cuestionario ha sido completado con éxito.</p>
+            <a th:href="@{/}" class="btn-primary">ACEPTAR</a>
+        </div>
+    </div>
+</div>
+</body>
+</html>
