@@ -34,6 +34,17 @@ class SesionActualTest {
         assertEquals(9L, SesionActual.idCuestionario(session).orElseThrow());
         assertTrue(SesionActual.usuario(session).isEmpty());
         assertTrue(session.getAttribute("usuarioConsultor") == null);
+        assertEquals(9L, session.getAttribute("idCuestionarioActual"));
+    }
+
+    @Test
+    void consultorLimpiaElCuestionarioDeUnCandidatoPrevio() {
+        MockHttpSession session = new MockHttpSession();
+        SesionActual.iniciarCandidato(session, 9L);
+        SesionActual.iniciarConsultor(session, "CONSULTOR");
+
+        assertTrue(SesionActual.idCuestionario(session).isEmpty());
+        assertTrue(session.getAttribute("idCuestionarioActual") == null);
     }
 
     @Test
