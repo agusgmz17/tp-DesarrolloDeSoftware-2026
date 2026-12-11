@@ -16,7 +16,8 @@ import java.util.List;
  * las pantallas Thymeleaf existentes mantienen su propio manejo de errores.
  *
  * <p>Convención para los gestores: {@link IllegalArgumentException} = dato inválido o inexistente (400),
- * {@link IllegalStateException} = la operación no es válida en el estado actual (409). El mensaje
+ * {@link IllegalStateException} = la operación no es válida en el estado actual (409),
+ * {@link RecursoNoEncontradoException} = el recurso pedido no existe (404). El mensaje
  * de la excepción es el que ve el usuario, así que debe estar redactado para él.</p>
  */
 @RestControllerAdvice(annotations = org.springframework.web.bind.annotation.RestController.class)
@@ -30,6 +31,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(AccesoDenegadoException.class)
     public ResponseEntity<ApiError> accesoDenegado(AccesoDenegadoException ex, HttpServletRequest req) {
         return responder(HttpStatus.FORBIDDEN, ex.getMessage(), req, List.of());
+    }
+
+    @ExceptionHandler(RecursoNoEncontradoException.class)
+    public ResponseEntity<ApiError> noEncontrado(RecursoNoEncontradoException ex, HttpServletRequest req) {
+        return responder(HttpStatus.NOT_FOUND, ex.getMessage(), req, List.of());
     }
 
     @ExceptionHandler(IllegalArgumentException.class)

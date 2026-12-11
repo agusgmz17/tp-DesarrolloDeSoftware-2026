@@ -76,8 +76,10 @@ un endpoint puede cambiarlo con `@RequiereRol`. Los errores siempre tienen el fo
 | GET | `/api/auth/sesion` | 001 | Perfil de la sesión actual | listo |
 | POST | `/api/auth/logout` | 001 | Cierra la sesión (botón Salir) | listo |
 | POST | `/api/auth/consultor` | 001 | Login del consultor (LDAP) | listo |
-| POST | `/api/auth/candidato` | 001 | Login del candidato (documento + clave) | pendiente |
+| POST | `/api/auth/candidato` | 001 | Login del candidato (documento + clave) | listo |
 | POST | `/api/candidatos/importar` | 006 | Importa candidatos desde un CSV | pendiente |
+| GET | `/api/preguntas?competencia=&factor=&nombre=` | 020 | Busca preguntas ("contiene"; al menos un criterio) | listo |
+| DELETE | `/api/preguntas/{id}` | 023 | Baja lógica de una pregunta (con auditoría) | listo |
 
 Ejemplo (el usuario de prueba es `CONSULTOR` / `1234`):
 

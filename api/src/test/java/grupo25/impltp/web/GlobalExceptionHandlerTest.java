@@ -25,6 +25,14 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
+    void recursoNoEncontradoEs404() {
+        ResponseEntity<ApiError> r = handler.noEncontrado(new RecursoNoEncontradoException("No existe"), request);
+
+        assertEquals(HttpStatus.NOT_FOUND, r.getStatusCode());
+        assertEquals("No existe", r.getBody().mensaje());
+    }
+
+    @Test
     void estadoInvalidoEs409() {
         ResponseEntity<ApiError> r = handler.estadoInvalido(new IllegalStateException("No se puede"), request);
 
