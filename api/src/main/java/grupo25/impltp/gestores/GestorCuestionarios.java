@@ -50,7 +50,7 @@ public class GestorCuestionarios {
      * CU001 FA 3.A + Precondiciones y FA 1.A / 1.B de CU026:
      * Valida credenciales del candidato, vencimientos y cantidad máxima de accesos.
      */
-    @Transactional
+    @Transactional(noRollbackFor = IllegalStateException.class)
     public Cuestionario validarIngresoCandidato(String tipoDocumento, String nroDocumento, String clave) {
         List<TipoEstado> estadosValidos = List.of(TipoEstado.ACTIVO, TipoEstado.EN_PROCESO);
 
@@ -102,12 +102,26 @@ public class GestorCuestionarios {
     }
 
     /**
+     * Recupera un cuestionario que todavía puede completarse (ACTIVO o EN_PROCESO).
+     *
+     * @throws IllegalArgumentException si no existe
+     * @throws IllegalStateException    si ya está completo, incompleto o sin contestar
+     */
+    private Cuestionario cuestionarioDisponible(Long idCuestionario) {
+        Cuestionario c = cuestionarioDAO.findById(idCuestionario)
+                .orElseThrow(() -> new IllegalArgumentException("Cuestionario no encontrado."));
+        if (c.getEstado() != TipoEstado.ACTIVO && c.getEstado() != TipoEstado.EN_PROCESO) {
+            throw new IllegalStateException("El cuestionario ya no se encuentra disponible para ser completado.");
+        }
+        return c;
+    }
+
+    /**
      * Paso 1 del Diagrama de Secuencia: obtiene los datos básicos para mostrar instrucciones.
      */
     @Transactional(readOnly = true)
     public CuestionarioDTO obtenerCuestionarioActivo(Long idCuestionario) {
-        Cuestionario c = cuestionarioDAO.findById(idCuestionario)
-                .orElseThrow(() -> new IllegalArgumentException("Cuestionario no encontrado."));
+        Cuestionario c = cuestionarioDisponible(idCuestionario);
 
         CuestionarioDTO dto = new CuestionarioDTO();
         dto.setIdCuestionario(c.getId());
@@ -122,8 +136,7 @@ public class GestorCuestionarios {
      */
     @Transactional
     public void iniciarCuestionario(Long idCuestionario) {
-        Cuestionario c = cuestionarioDAO.findById(idCuestionario)
-                .orElseThrow(() -> new IllegalArgumentException("Cuestionario no encontrado."));
+        Cuestionario c = cuestionarioDisponible(idCuestionario);
 
         // Si ya tiene preguntas generadas (reingreso), no las vuelve a sortear
         List<RespuestaCuestionario> existentes =
@@ -183,8 +196,7 @@ public class GestorCuestionarios {
      */
     @Transactional(readOnly = true)
     public CuestionarioDTO obtenerBloqueActual(Long idCuestionario) {
-        Cuestionario c = cuestionarioDAO.findById(idCuestionario)
-                .orElseThrow(() -> new IllegalArgumentException("Cuestionario no encontrado."));
+        Cuestionario c = cuestionarioDisponible(idCuestionario);
 
         List<RespuestaCuestionario> todas =
                 respuestaCuestionarioDAO.findByCuestionarioIdOrderByNumeroBloqueAscIdAsc(idCuestionario);
@@ -225,7 +237,7 @@ public class GestorCuestionarios {
                 iDto.setId(item.getId().longValue());
                 iDto.setOrden(item.getOrden());
                 iDto.setDescripcion(item.getOpcionDeRespuesta().getNombre());
-                iDto.setPonderacion(item.getPonderacion());
+                // La ponderación NO se envía: el candidato no debe conocer el puntaje de cada opción.
                 itemsDTO.add(iDto);
             }
             pDto.setRespuestas(itemsDTO);
@@ -250,20 +262,40 @@ public class GestorCuestionarios {
      */
     @Transactional
     public boolean guardarRespuestasBloque(Long idCuestionario, Integer numeroBloque, Map<Long, Long> respuestasPorPregunta) {
-        Cuestionario c = cuestionarioDAO.findById(idCuestionario)
-                .orElseThrow(() -> new IllegalArgumentException("Cuestionario no encontrado."));
+        Cuestionario c = cuestionarioDisponible(idCuestionario);
+        Map<Long, Long> respuestas = (respuestasPorPregunta != null) ? respuestasPorPregunta : Map.of();
+
+        // Solo se puede responder el bloque pendiente: no se vuelve a bloques anteriores ni se saltea ninguno.
+        Integer bloquePendiente = respuestaCuestionarioDAO
+                .findByCuestionarioIdOrderByNumeroBloqueAscIdAsc(idCuestionario).stream()
+                .filter(rc -> rc.getItemSeleccionado() == null)
+                .map(RespuestaCuestionario::getNumeroBloque)
+                .findFirst()
+                .orElse(null);
+        if (bloquePendiente == null || !bloquePendiente.equals(numeroBloque)) {
+            throw new IllegalArgumentException("El bloque indicado no corresponde al paso actual del cuestionario.");
+        }
 
         List<RespuestaCuestionario> delBloque =
                 respuestaCuestionarioDAO.findByCuestionarioIdAndNumeroBloqueOrderByIdAsc(idCuestionario, numeroBloque);
 
+        // CU026 FA 6.A: se informan TODAS las preguntas sin responder.
+        List<String> sinResponder = delBloque.stream()
+                .filter(rc -> respuestas.get(rc.getPregunta().getId().longValue()) == null)
+                .map(rc -> rc.getPregunta().getNombre())
+                .toList();
+        if (!sinResponder.isEmpty()) {
+            throw new IllegalArgumentException(
+                    "Debe responder todas las preguntas del bloque antes de continuar. Sin responder: "
+                            + String.join(", ", sinResponder) + ".");
+        }
+
         Date ahora = new Date();
         for (RespuestaCuestionario rc : delBloque) {
             Long idPregunta = rc.getPregunta().getId().longValue();
-            Long idItemElegido = respuestasPorPregunta.get(idPregunta);
-            if (idItemElegido == null) {
-                throw new IllegalArgumentException("Debe responder todas las preguntas del bloque antes de continuar.");
-            }
-            ItemsRespuesta item = itemsRespuestaDAO.findById(idItemElegido)
+            // La opción elegida debe pertenecer a la pregunta (evita falsear el puntaje).
+            ItemsRespuesta item = itemsRespuestaDAO.findById(respuestas.get(idPregunta))
+                    .filter(i -> i.getPregunta().getId().equals(rc.getPregunta().getId()))
                     .orElseThrow(() -> new IllegalArgumentException("Opción de respuesta inválida."));
             rc.setItemSeleccionado(item);
             rc.setFechaRespuesta(ahora);
