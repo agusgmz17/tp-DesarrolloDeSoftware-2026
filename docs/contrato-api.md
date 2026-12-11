@@ -12,13 +12,13 @@ Fuente: enunciado de Diseño de Sistemas (CU001 v1.1 y CU006 v1.1). Lo marcado *
 
 ## CU001 – Autenticar usuario
 
-### `POST /api/auth/consultor`
+### `POST /api/auth/consultor` — HECHO (rama `feature/cu001-login-consultor`)
 Body: `{ "usuario": string, "contrasenia": string }`
 - Valida contra el LDAP (`ServicioAutenticacionLDAP`) y que exista en `Usuario` (`GestorAutenticacion.autenticarUsuario`).
 - OK → `SesionActual.iniciarConsultor(...)` y devuelve `SesionDTO`.
 - Error → mensaje exacto del CU: **"El usuario o la contraseña no son válidos"**.
 - Requisitos especiales: usuario siempre en mayúsculas (máx. 15 caracteres), contraseña máx. 20, contraseña enmascarada en el front.
-- **(decidir)** Hoy el mock LDAP y el seed usan `consultor` en minúscula; con la regla de mayúsculas habría que pasar a `CONSULTOR` en `ServicioAutenticacionLDAPMock` y en `DataLoader`.
+- Decidido: usuario normalizado a mayúsculas en el backend (`GestorAutenticacion.normalizarUsuario`); el mock LDAP y el seed pasaron a `CONSULTOR`. Si una BD ya existente tenía el usuario `consultor`, queda como fila huérfana y se puede borrar.
 - **(decidir)** El diagrama de clases y el E-R tienen `Usuario.id` y `tipoUsuario`; la entidad actual solo tiene `nombreUsuario`. Si se agregan, actualizar el diagrama o el código para que coincidan.
 
 ### `POST /api/auth/candidato`
