@@ -21,12 +21,13 @@ Body: `{ "usuario": string, "contrasenia": string }`
 - **(decidir)** Hoy el mock LDAP y el seed usan `consultor` en minúscula; con la regla de mayúsculas habría que pasar a `CONSULTOR` en `ServicioAutenticacionLDAPMock` y en `DataLoader`.
 - **(decidir)** El diagrama de clases y el E-R tienen `Usuario.id` y `tipoUsuario`; la entidad actual solo tiene `nombreUsuario`. Si se agregan, actualizar el diagrama o el código para que coincidan.
 
-### `POST /api/auth/candidato`
+### `POST /api/auth/candidato` — HECHO (rama `feature/cu001-login-candidato`)
 Body: `{ "tipoDocumento": string, "nroDocumento": string, "clave": string }`
 - Reutiliza `GestorCuestionarios.validarIngresoCandidato` (ya implementado en CU026).
 - OK → `SesionActual.iniciarCandidato(session, cuestionario.getId())`.
 - Error → **"Los datos ingresados no son válidos o no existe un cuestionario para el Candidato"**.
-- **(decidir)** Hoy esa validación lanza `IllegalArgumentException` (400); para un login lo natural es 401. Se puede traducir en el controlador.
+- Decidido: dato inválido/inexistente → 401 con el mensaje del CU (el controlador traduce la `IllegalArgumentException`); cuestionario vencido o con accesos excedidos → 409 con el mensaje del gestor.
+- Tras el login el front va a `/cuestionario` (CU026, hoy placeholder: el CU026 sigue en Thymeleaf y falta exponerlo por REST). `SesionActual` también escribe `idCuestionarioActual`, así las pantallas Thymeleaf siguen andando con la misma sesión.
 
 ### Front
 - `app/consultor/login` y `app/candidato/login` (hoy son stubs). Tras el login: `await refrescar()` y `router.push("/menu")` (consultor) o a la pantalla del cuestionario (candidato).
