@@ -75,16 +75,19 @@ un endpoint puede cambiarlo con `@RequiereRol`. Los errores siempre tienen el fo
 | GET | `/api/salud` | – | Comprueba que la API responde | listo |
 | GET | `/api/auth/sesion` | 001 | Perfil de la sesión actual | listo |
 | POST | `/api/auth/logout` | 001 | Cierra la sesión (botón Salir) | listo |
-| POST | `/api/auth/consultor` | 001 | Login del consultor (LDAP) | pendiente |
-| POST | `/api/auth/candidato` | 001 | Login del candidato (documento + clave) | pendiente |
-| POST | `/api/candidatos/importar` | 006 | Importa candidatos desde un CSV | listo |
+| POST | `/api/auth/consultor` | 001 | Login del consultor (LDAP) | listo |
+| POST | `/api/auth/candidato` | 001 | Login del candidato (documento + clave) | listo |
+| POST | `/api/candidatos/importar` | 006 | Importa candidatos desde un CSV | pendiente |
+| GET | `/api/preguntas?competencia=&factor=&nombre=` | 020 | Busca preguntas ("contiene"; al menos un criterio) | listo |
+| DELETE | `/api/preguntas/{id}` | 023 | Baja lógica de una pregunta (con auditoría) | listo |
 
-Ejemplo:
+Ejemplo (el usuario de prueba es `CONSULTOR` / `1234`):
 
 ```bash
 curl -i http://localhost:8080/api/salud
-curl -i http://localhost:8080/api/auth/sesion
-curl -i -F "archivo=@db/candidatos-ejemplo.csv" http://localhost:8080/api/candidatos/importar
+curl -i -c cookies.txt -X POST http://localhost:8080/api/auth/consultor \
+  -H "Content-Type: application/json" -d '{"usuario":"consultor","contrasenia":"1234"}'
+curl -i -b cookies.txt http://localhost:8080/api/auth/sesion
 ```
 
 Detalle de cada endpoint pendiente: [`docs/contrato-api.md`](docs/contrato-api.md). Convenciones de trabajo: [`docs/convenciones.md`](docs/convenciones.md).

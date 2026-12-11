@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { api, registrarOnNoAutenticado } from "@/lib/api";
 import { SESION_ANONIMA, type Sesion } from "@/lib/types";
@@ -21,6 +21,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [sesion, setSesion] = useState<Sesion>(SESION_ANONIMA);
   const [cargando, setCargando] = useState(true);
+  const sesionRef = useRef(sesion);
+  useEffect(() => {
+    sesionRef.current = sesion;
+  }, [sesion]);
 
   const refrescar = useCallback(async () => {
     try {
@@ -49,9 +53,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     void refrescar();
   }, [refrescar]);
 
-  // Si cualquier llamada recibe 401 (sesión vencida) se vuelve al inicio.
+  // Si una llamada recibe 401 estando con sesión (sesión vencida) se vuelve al inicio.
+  // Sin sesión activa (p. ej. un login con contraseña incorrecta) no se redirige.
   useEffect(() => {
     registrarOnNoAutenticado(() => {
+      if (!sesionRef.current.autenticado) return;
       setSesion(SESION_ANONIMA);
       router.replace("/");
     });

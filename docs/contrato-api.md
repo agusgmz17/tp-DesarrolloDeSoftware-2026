@@ -12,21 +12,22 @@ Fuente: enunciado de Diseño de Sistemas (CU001 v1.1 y CU006 v1.1). Lo marcado *
 
 ## CU001 – Autenticar usuario
 
-### `POST /api/auth/consultor`
+### `POST /api/auth/consultor` — HECHO (rama `feature/cu001-login-consultor`)
 Body: `{ "usuario": string, "contrasenia": string }`
 - Valida contra el LDAP (`ServicioAutenticacionLDAP`) y que exista en `Usuario` (`GestorAutenticacion.autenticarUsuario`).
 - OK → `SesionActual.iniciarConsultor(...)` y devuelve `SesionDTO`.
 - Error → mensaje exacto del CU: **"El usuario o la contraseña no son válidos"**.
 - Requisitos especiales: usuario siempre en mayúsculas (máx. 15 caracteres), contraseña máx. 20, contraseña enmascarada en el front.
-- **(decidir)** Hoy el mock LDAP y el seed usan `consultor` en minúscula; con la regla de mayúsculas habría que pasar a `CONSULTOR` en `ServicioAutenticacionLDAPMock` y en `DataLoader`.
+- Decidido: usuario normalizado a mayúsculas en el backend (`GestorAutenticacion.normalizarUsuario`); el mock LDAP y el seed pasaron a `CONSULTOR`. Si una BD ya existente tenía el usuario `consultor`, queda como fila huérfana y se puede borrar.
 - **(decidir)** El diagrama de clases y el E-R tienen `Usuario.id` y `tipoUsuario`; la entidad actual solo tiene `nombreUsuario`. Si se agregan, actualizar el diagrama o el código para que coincidan.
 
-### `POST /api/auth/candidato`
+### `POST /api/auth/candidato` — HECHO (rama `feature/cu001-login-candidato`)
 Body: `{ "tipoDocumento": string, "nroDocumento": string, "clave": string }`
 - Reutiliza `GestorCuestionarios.validarIngresoCandidato` (ya implementado en CU026).
 - OK → `SesionActual.iniciarCandidato(session, cuestionario.getId())`.
 - Error → **"Los datos ingresados no son válidos o no existe un cuestionario para el Candidato"**.
-- **(decidir)** Hoy esa validación lanza `IllegalArgumentException` (400); para un login lo natural es 401. Se puede traducir en el controlador.
+- Decidido: dato inválido/inexistente → 401 con el mensaje del CU (el controlador traduce la `IllegalArgumentException`); cuestionario vencido o con accesos excedidos → 409 con el mensaje del gestor.
+- Tras el login el front va a `/cuestionario` (CU026, hoy placeholder: el CU026 sigue en Thymeleaf y falta exponerlo por REST). `SesionActual` también escribe `idCuestionarioActual`, así las pantallas Thymeleaf siguen andando con la misma sesión.
 
 ### Front
 - `app/consultor/login` y `app/candidato/login` (hoy son stubs). Tras el login: `await refrescar()` y `router.push("/menu")` (consultor) o a la pantalla del cuestionario (candidato).
@@ -69,3 +70,19 @@ Respuesta `200`: `{ "creados": n, "actualizados": n, "eliminados": n }`.
 | Backend | CU001: controlador, normalización, `tipoUsuario`, tests de `GestorAutenticacion` | CU006: `GestorCandidatos`, parser CSV, controlador, tests |
 | Frontend | Login consultor y candidato | Pantalla de importación |
 | Patrones (4 en total, a repartir) | p. ej. Adapter para el LDAP | p. ej. Strategy para el parser de importación |
+
+## CU020 – Gestionar preguntas y CU023 – Dar de baja pregunta (migrados a REST)
+
+Código de negocio previo (`GestorPreguntas`) reutilizado; las pantallas Thymeleaf (`/preguntas`) siguen existiendo pero la entrega usa Next.js.
+
+### `GET /api/preguntas?competencia=&factor=&nombre=`
+- Criterio "contiene", sin distinguir mayúsculas. Debe venir al menos un criterio; si no → `400` "Debe completarse al menos un criterio de búsqueda".
+- `200`: lista de `PreguntaDTO` (`id`, `nombre`, `enunciado`, `descripcion`, `idFactor`, `nombreFactor`, `nombreCompetencia`); lista vacía si no hay coincidencias.
+
+### `DELETE /api/preguntas/{id}`
+- Baja lógica + registro de auditoría con el usuario de la sesión (`GestorAuditoria`).
+- `200`: `{ "nombre": "...", "mensaje": "Los datos de la pregunta {nombre} han sido eliminados del sistema." }`
+- `404` si la pregunta no existe o ya estaba eliminada (`RecursoNoEncontradoException`).
+
+### Front
+- `app/(consultor)/preguntas`: criterios, grilla con selección, diálogo de confirmación (`components/Dialogo.tsx`), cartel de éxito y refresco de la grilla. Los botones **Nuevo** (CU021) y **Modificar** (CU022) están deshabilitados hasta que esos CU existan.
