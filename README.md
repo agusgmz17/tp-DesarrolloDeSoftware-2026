@@ -77,13 +77,14 @@ un endpoint puede cambiarlo con `@RequiereRol`. Los errores siempre tienen el fo
 | POST | `/api/auth/logout` | 001 | Cierra la sesión (botón Salir) | listo |
 | POST | `/api/auth/consultor` | 001 | Login del consultor (LDAP) | pendiente |
 | POST | `/api/auth/candidato` | 001 | Login del candidato (documento + clave) | pendiente |
-| POST | `/api/candidatos/importar` | 006 | Importa candidatos desde un CSV | pendiente |
+| POST | `/api/candidatos/importar` | 006 | Importa candidatos desde un CSV | listo |
 
 Ejemplo:
 
 ```bash
 curl -i http://localhost:8080/api/salud
 curl -i http://localhost:8080/api/auth/sesion
+curl -i -F "archivo=@db/candidatos-ejemplo.csv" http://localhost:8080/api/candidatos/importar
 ```
 
 Detalle de cada endpoint pendiente: [`docs/contrato-api.md`](docs/contrato-api.md). Convenciones de trabajo: [`docs/convenciones.md`](docs/convenciones.md).

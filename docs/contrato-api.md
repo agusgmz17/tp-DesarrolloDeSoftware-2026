@@ -52,8 +52,9 @@ Parte `archivo`: CSV con separador `;`, primera fila con los nombres de columnas
 Respuesta `200`: `{ "creados": n, "actualizados": n, "eliminados": n }`.
 - Nuevo `nroCandidato` → crea; existente → actualiza; `Eliminado=True` → baja lógica (`Candidato.eliminado`).
 - Archivo vacío, columnas faltantes o fila inválida → `400` indicando fila y motivo. Sobre 10 MB → `413` (ya manejado).
-- **(decidir)** Si una fila inválida aborta toda la importación (transacción única, recomendado) o se saltea y se informa.
-- **(decidir)** Qué cuenta como "eliminado": filas con `Eliminado=True` que existían activas (recomendado) vs. todas las marcadas.
+- **Todo o nada:** si alguna fila es inválida, no se importa ninguna y se devuelve `400` con el detalle fila por fila (el parser valida todo el archivo antes de tocar la base).
+- **Eliminados:** cuenta solo los candidatos que estaban activos; una baja de un candidato inexistente o ya dado de baja se ignora. Una fila con `Eliminado=True` solo necesita el `Nro de candidato` y el resto de las columnas puede venir vacío sin validarse.
+- **Reactivación:** si un candidato dado de baja vuelve con `Eliminado=False`, se reactiva y cuenta como actualizado.
 - Diseño: en el diagrama de clases `GestorCandidatos.importarCandidatos(): void` no recibe nada; cambiarlo a `importarCandidatos(archivo): ResultadoImportacionDTO` y actualizar el diagrama (el enunciado pide cumplir con el diseño).
 - El diagrama de despliegue muestra el intercambio de CSV por HTTPS/SFTP con el sistema de candidatos, pero el CU pide elegir un archivo local: se implementa la carga del archivo.
 

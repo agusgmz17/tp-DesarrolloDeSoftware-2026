@@ -16,6 +16,6 @@ export const OPCIONES_MENU: OpcionMenu[] = [
     titulo: "Importar candidatos",
     descripcion: "Cargar o actualizar candidatos desde el archivo CSV del sistema de gestión de candidatos y CV.",
     href: "/candidatos/importar",
-    disponible: false,
+    disponible: true,
   },
 ];

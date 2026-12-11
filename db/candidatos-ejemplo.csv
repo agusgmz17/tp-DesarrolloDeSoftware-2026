@@ -1,0 +1,4 @@
+Nro candidato;Apellido;Nombre;Nro documento;Tipo documento;Fecha de nacimiento;Género;Nacionalidad;Email;Escolaridad;Eliminado
+001;Lopez;Hector;40321569;DNI;1990-05-17;H;Argentina;hector.lopez@mail.com;Universitario;False
+016;Acosta;Valeria;45123987;DNI;1998-09-23;M;Argentina;valeria.acosta@mail.com;Universitario;False
+017;Benitez;Ramiro;29876543;DNI;1982-02-11;H;Paraguay;ramiro.benitez@mail.com;Secundario;False

@@ -8,6 +8,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import grupo25.impltp.excepciones.ImportacionInvalidaException;
 
 import java.util.List;
 
@@ -21,6 +22,11 @@ import java.util.List;
  */
 @RestControllerAdvice(annotations = org.springframework.web.bind.annotation.RestController.class)
 public class GlobalExceptionHandler {
+
+    @ExceptionHandler(ImportacionInvalidaException.class)
+    public ResponseEntity<ApiError> importacionInvalida(ImportacionInvalidaException ex, HttpServletRequest req) {
+        return responder(HttpStatus.BAD_REQUEST, ex.getMessage(), req, ex.getDetalles());
+    }
 
     @ExceptionHandler(NoAutenticadoException.class)
     public ResponseEntity<ApiError> noAutenticado(NoAutenticadoException ex, HttpServletRequest req) {
