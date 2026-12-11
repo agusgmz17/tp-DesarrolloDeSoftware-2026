@@ -57,11 +57,11 @@ public class DataLoader implements CommandLineRunner {
     @Transactional
     public void run(String... args) {
         // Asegura que exista el usuario consultor de ejemplo incluso si la BD ya tenía datos
-        if (!usuarioDAO.existsById("consultor")) {
+        if (!usuarioDAO.existsById("CONSULTOR")) {
             Usuario u = new Usuario();
-            u.setNombreUsuario("consultor");
+            u.setNombreUsuario("CONSULTOR");
             usuarioDAO.save(u);
-            System.out.println(">>> DataLoader: usuario 'consultor' creado.");
+            System.out.println(">>> DataLoader: usuario 'CONSULTOR' creado.");
         }
 
         // Si ya hay datos cargados, no vuelve a insertar nada
