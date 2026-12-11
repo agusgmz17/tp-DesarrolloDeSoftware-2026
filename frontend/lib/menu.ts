@@ -32,4 +32,11 @@ export const OPCIONES_MENU: OpcionMenu[] = [
     href: "/competencias/nueva",
     disponible: true,
   },
+  {
+    cu: "CU017",
+    titulo: "Alta de factor",
+    descripcion: "Registrar un nuevo factor asociado a una competencia.",
+    href: "/factores/nuevo",
+    disponible: true,
+  },
 ];
