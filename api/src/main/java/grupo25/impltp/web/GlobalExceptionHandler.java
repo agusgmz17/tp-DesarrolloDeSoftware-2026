@@ -1,5 +1,6 @@
 package grupo25.impltp.web;
 
+import grupo25.impltp.excepciones.ValidacionException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import org.springframework.http.HttpStatus;
@@ -26,6 +27,11 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(ImportacionInvalidaException.class)
     public ResponseEntity<ApiError> importacionInvalida(ImportacionInvalidaException ex, HttpServletRequest req) {
+        return responder(HttpStatus.BAD_REQUEST, ex.getMessage(), req, ex.getDetalles());
+    }
+
+    @ExceptionHandler(ValidacionException.class)
+    public ResponseEntity<ApiError> validacion(ValidacionException ex, HttpServletRequest req) {
         return responder(HttpStatus.BAD_REQUEST, ex.getMessage(), req, ex.getDetalles());
     }
 

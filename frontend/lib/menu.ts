@@ -25,4 +25,11 @@ export const OPCIONES_MENU: OpcionMenu[] = [
     href: "/candidatos/importar",
     disponible: true,
   },
+  {
+    cu: "CU013",
+    titulo: "Alta de competencia",
+    descripcion: "Registrar una nueva competencia en el sistema.",
+    href: "/competencias/nueva",
+    disponible: true,
+  },
 ];
