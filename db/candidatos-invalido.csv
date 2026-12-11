@@ -1,0 +1,5 @@
+Nro candidato;Apellido;Nombre;Nro documento;Tipo documento;Fecha de nacimiento;Género;Nacionalidad;Email;Escolaridad;Eliminado
+020;Perez;Ana;1;XXX;1990-13-40;Z;Argentina;no-es-mail;;False
+021;Gomez;Luis;55555555;DNI;2090-01-01;H;;;;False
+020;Duplicado;Dup;66666666;DNI;1990-01-01;H;;;;False
+022;Valido;Valido;88888888;DNI;1990-01-01;M;;;;False
