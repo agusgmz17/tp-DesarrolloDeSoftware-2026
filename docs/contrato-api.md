@@ -69,3 +69,19 @@ Respuesta `200`: `{ "creados": n, "actualizados": n, "eliminados": n }`.
 | Backend | CU001: controlador, normalización, `tipoUsuario`, tests de `GestorAutenticacion` | CU006: `GestorCandidatos`, parser CSV, controlador, tests |
 | Frontend | Login consultor y candidato | Pantalla de importación |
 | Patrones (4 en total, a repartir) | p. ej. Adapter para el LDAP | p. ej. Strategy para el parser de importación |
+
+## CU020 – Gestionar preguntas y CU023 – Dar de baja pregunta (migrados a REST)
+
+Código de negocio previo (`GestorPreguntas`) reutilizado; las pantallas Thymeleaf (`/preguntas`) siguen existiendo pero la entrega usa Next.js.
+
+### `GET /api/preguntas?competencia=&factor=&nombre=`
+- Criterio "contiene", sin distinguir mayúsculas. Debe venir al menos un criterio; si no → `400` "Debe completarse al menos un criterio de búsqueda".
+- `200`: lista de `PreguntaDTO` (`id`, `nombre`, `enunciado`, `descripcion`, `idFactor`, `nombreFactor`, `nombreCompetencia`); lista vacía si no hay coincidencias.
+
+### `DELETE /api/preguntas/{id}`
+- Baja lógica + registro de auditoría con el usuario de la sesión (`GestorAuditoria`).
+- `200`: `{ "nombre": "...", "mensaje": "Los datos de la pregunta {nombre} han sido eliminados del sistema." }`
+- `404` si la pregunta no existe o ya estaba eliminada (`RecursoNoEncontradoException`).
+
+### Front
+- `app/(consultor)/preguntas`: criterios, grilla con selección, diálogo de confirmación (`components/Dialogo.tsx`), cartel de éxito y refresco de la grilla. Los botones **Nuevo** (CU021) y **Modificar** (CU022) están deshabilitados hasta que esos CU existan.

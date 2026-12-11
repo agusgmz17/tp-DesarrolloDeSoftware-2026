@@ -12,6 +12,13 @@ export type OpcionMenu = {
 
 export const OPCIONES_MENU: OpcionMenu[] = [
   {
+    cu: "CU020",
+    titulo: "Preguntas",
+    descripcion: "Buscar preguntas por competencia, factor o nombre, y darlas de baja.",
+    href: "/preguntas",
+    disponible: true,
+  },
+  {
     cu: "CU006",
     titulo: "Importar candidatos",
     descripcion: "Cargar o actualizar candidatos desde el archivo CSV del sistema de gestión de candidatos y CV.",
