@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, type ChangeEvent } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import Alerta from "@/components/Alerta";
 import Cargando from "@/components/Cargando";
 import { api, ApiError } from "@/lib/api";
@@ -20,11 +20,30 @@ type ErrorVisible = { mensaje: string; detalles: string[] };
 /** CU006 – Importar candidatos desde un archivo CSV. */
 export default function ImportarCandidatos() {
   const router = useRouter();
+  const pathname = usePathname();
+  const inputArchivoRef = useRef<HTMLInputElement | null>(null);
+
   const [archivo, setArchivo] = useState<File | null>(null);
   const [fase, setFase] = useState<Fase>({ nombre: "seleccion" });
   const [error, setError] = useState<ErrorVisible | null>(null);
 
-  const volverAlMenu = () => router.push("/menu");
+  function resetearEstado() {
+   setArchivo(null);
+   setError(null);
+   setFase({ nombre: "seleccion" });
+   if (inputArchivoRef.current) {
+     inputArchivoRef.current.value = "";
+   }
+  }
+
+  useEffect(() => {
+   resetearEstado();
+  }, [pathname]);
+
+  function volverAlMenu() {
+    resetearEstado();
+   router.push("/menu");
+  }
 
   function elegirArchivo(evento: ChangeEvent<HTMLInputElement>) {
     const elegido = evento.target.files?.[0] ?? null;
@@ -106,6 +125,7 @@ export default function ImportarCandidatos() {
               Archivo de candidatos (.csv)
             </label>
             <input
+              ref={inputArchivoRef}
               id="archivo"
               type="file"
               accept=".csv,text/csv"
