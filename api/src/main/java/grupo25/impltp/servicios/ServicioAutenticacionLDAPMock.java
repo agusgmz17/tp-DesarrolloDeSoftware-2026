@@ -8,7 +8,7 @@ import java.util.Map;
 public class ServicioAutenticacionLDAPMock implements ServicioAutenticacionLDAP {
 
     private static final Map<String, String> CREDENCIALES_VALIDAS = Map.of(
-            "consultor", "1234"
+            "CONSULTOR", "1234"
     );
 
     @Override
