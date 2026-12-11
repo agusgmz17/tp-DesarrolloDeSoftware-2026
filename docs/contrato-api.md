@@ -86,3 +86,35 @@ Código de negocio previo (`GestorPreguntas`) reutilizado; las pantallas Thymele
 
 ### Front
 - `app/(consultor)/preguntas`: criterios, grilla con selección, diálogo de confirmación (`components/Dialogo.tsx`), cartel de éxito y refresco de la grilla. Los botones **Nuevo** (CU021) y **Modificar** (CU022) están deshabilitados hasta que esos CU existan.
+
+## CU013 – Dar de alta competencia
+
+### `GET /api/competencias`
+- Devuelve la lista de competencias activas (`eliminado = false`) en formato `CompetenciaDTO` (`id`, `codigo`, `nombre`, `descripcion`).
+
+### `POST /api/competencias`
+Body: `{ "codigo": string, "nombre": string, "descripcion": string }`
+- Normaliza `codigo`, `nombre` y `descripcion` a mayúsculas (`trim().toUpperCase()`).
+- `201`: devuelve la `CompetenciaDTO` creada con su `id`.
+- `400`: campos obligatorios vacíos (`ValidacionException`, lista todas las omisiones en `detalles`).
+- `409`: código y/o nombre ya existente en una competencia activa (`IllegalStateException`).
+
+### Front
+- `app/(consultor)/competencias/nueva`: formulario en mayúsculas, validaciones, `Alerta` con omisiones y `Dialogo` final ("¿Desea cargar otra? SI / NO"). Habilitada en `lib/menu.ts`.
+
+## CU017 – Dar de alta factor
+
+### `GET /api/factores?idCompetencia=`
+- Lista los factores activos (`FactorDTO`: `id`, `codigo`, `nombre`, `descripcion`, `nroOrden`, `idCompetencia`, `nombreCompetencia`).
+- Si se envía `idCompetencia`, filtra por esa competencia ordenados por `nroOrden` ascendente.
+
+### `POST /api/factores`
+Body: `{ "codigo": string, "nombre": string, "descripcion": string, "nroOrden": number, "idCompetencia": number }`
+- Normaliza los campos de texto a mayúsculas y valida `nroOrden > 0`.
+- `201`: devuelve el `FactorDTO` creado.
+- `400`: omisiones o `nroOrden` inválido (`ValidacionException`).
+- `404`: la competencia seleccionada no existe o está eliminada (`RecursoNoEncontradoException`).
+- `409`: código duplicado, nombre duplicado o `nroOrden` repetido dentro de la misma competencia (`IllegalStateException`).
+
+### Front
+- `app/(consultor)/factores/nuevo`: selector de competencias activas (`GET /api/competencias`), validaciones, `Alerta` y `Dialogo` final ("¿Desea cargar otro? SI / NO"). Habilitada en `lib/menu.ts`.
