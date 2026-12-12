@@ -11,6 +11,10 @@ import grupo25.impltp.entidades.ItemsRespuesta;
 import grupo25.impltp.entidades.OpcionDeRespuesta;
 import grupo25.impltp.entidades.Pregunta;
 import grupo25.impltp.excepciones.ValidacionException;
+import grupo25.impltp.gestores.observer.AuditoriaPreguntaObserver;
+import grupo25.impltp.gestores.observer.EventoPregunta;
+import grupo25.impltp.gestores.observer.ObservadorPregunta;
+import grupo25.impltp.gestores.observer.TipoEventoPregunta;
 import grupo25.impltp.web.RecursoNoEncontradoException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -18,6 +22,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -48,7 +53,12 @@ class GestorPreguntasTest {
 
     @BeforeEach
     void setUp() {
-        gestor = new GestorPreguntas(preguntasDAO, factorDAO, opcionDeRespuestaDAO, gestorAuditoria);
+        gestor = new GestorPreguntas(
+                preguntasDAO,
+                factorDAO,
+                opcionDeRespuestaDAO,
+                List.of(new AuditoriaPreguntaObserver(gestorAuditoria))
+        );
     }
 
     private Factor factorActivo(Long id) {
@@ -504,5 +514,38 @@ class GestorPreguntasTest {
     void darDeBajaConIdNuloNoHaceNada() {
         assertTrue(gestor.darBajaPregunta(null, "CONSULTOR").isEmpty());
         verifyNoInteractions(preguntasDAO, gestorAuditoria);
+    }
+
+    // ---------- Patrón Observer ----------
+
+    @Test
+    void notificaATodosLosObservadoresSuscriptosYDejaDeNotificarAlDesuscribir() {
+        List<EventoPregunta> eventosRecibidos = new ArrayList<>();
+        ObservadorPregunta observadorExtra = (observable, evento) -> eventosRecibidos.add(evento);
+        gestor.addObserver(observadorExtra);
+
+        Pregunta p = pregunta(7, "P7", false);
+        when(preguntasDAO.findById(7)).thenReturn(Optional.of(p));
+        when(preguntasDAO.existsByFactorIdAndNombreIgnoreCaseAndEliminadoFalseAndIdNot(5L, "PRIORIZACIÓN DIARIA", 7))
+                .thenReturn(false);
+        when(preguntasDAO.existsByFactorIdAndEnunciadoIgnoreCaseAndEliminadoFalseAndIdNot(5L, "¿CÓMO PRIORIZA SUS TAREAS?", 7))
+                .thenReturn(false);
+        when(opcionDeRespuestaDAO.findById(10)).thenReturn(Optional.of(opcionActiva(10, "SIEMPRE")));
+        when(opcionDeRespuestaDAO.findById(11)).thenReturn(Optional.of(opcionActiva(11, "A VECES")));
+        when(preguntasDAO.save(p)).thenReturn(p);
+
+        gestor.modificarPregunta(7L, dtoValido(), "CONSULTOR");
+
+        assertEquals(1, eventosRecibidos.size());
+        assertEquals(TipoEventoPregunta.MODIFICACION, eventosRecibidos.get(0).tipo());
+        assertEquals(7, eventosRecibidos.get(0).idPregunta());
+        assertEquals("PRIORIZACIÓN DIARIA", eventosRecibidos.get(0).nombrePregunta());
+
+        // Al desuscribirlo, no recibe la siguiente notificación
+        assertTrue(gestor.removeObserver(observadorExtra));
+        gestor.darBajaPregunta(7L, "CONSULTOR");
+
+        assertEquals(1, eventosRecibidos.size());
+        verify(gestorAuditoria).registrarOperacion("CONSULTOR", "BAJA Pregunta", "Pregunta: PRIORIZACIÓN DIARIA (ID: 7)");
     }
 }

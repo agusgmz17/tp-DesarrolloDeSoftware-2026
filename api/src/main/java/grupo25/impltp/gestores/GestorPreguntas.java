@@ -10,6 +10,10 @@ import grupo25.impltp.entidades.ItemsRespuesta;
 import grupo25.impltp.entidades.OpcionDeRespuesta;
 import grupo25.impltp.entidades.Pregunta;
 import grupo25.impltp.excepciones.ValidacionException;
+import grupo25.impltp.gestores.observer.EventoPregunta;
+import grupo25.impltp.gestores.observer.ObservablePregunta;
+import grupo25.impltp.gestores.observer.ObservadorPregunta;
+import grupo25.impltp.gestores.observer.TipoEventoPregunta;
 import grupo25.impltp.web.RecursoNoEncontradoException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,8 +27,9 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
+/** Rol ObservableConcreto: notifica a sus observadores ante altas, modificaciones y bajas de Preguntas. */
 @Service
-public class GestorPreguntas {
+public class GestorPreguntas extends ObservablePregunta {
 
     public static final int MAX_NOMBRE = 100;
     public static final int MAX_ENUNCIADO = 255;
@@ -35,16 +40,19 @@ public class GestorPreguntas {
     private final PreguntasDAO preguntasDAO;
     private final FactorDAO factorDAO;
     private final OpcionDeRespuestaDAO opcionDeRespuestaDAO;
-    private final GestorAuditoria gestorAuditoria;
 
     public GestorPreguntas(PreguntasDAO preguntasDAO,
                            FactorDAO factorDAO,
                            OpcionDeRespuestaDAO opcionDeRespuestaDAO,
-                           GestorAuditoria gestorAuditoria) {
+                           List<ObservadorPregunta> observadores) {
         this.preguntasDAO = preguntasDAO;
         this.factorDAO = factorDAO;
         this.opcionDeRespuestaDAO = opcionDeRespuestaDAO;
-        this.gestorAuditoria = gestorAuditoria;
+        if (observadores != null) {
+            for (ObservadorPregunta observador : observadores) {
+                addObserver(observador);
+            }
+        }
     }
 
     @Transactional(readOnly = true)
@@ -122,12 +130,7 @@ public class GestorPreguntas {
         }
 
         Pregunta guardada = preguntasDAO.save(nuevaPregunta);
-
-        gestorAuditoria.registrarOperacion(
-                usuario,
-                "ALTA Pregunta",
-                "Pregunta: " + guardada.getNombre() + " (ID: " + guardada.getId() + ")"
-        );
+        notificarEvento(TipoEventoPregunta.ALTA, usuario, guardada);
 
         return aDTO(guardada, true);
     }
@@ -212,12 +215,7 @@ public class GestorPreguntas {
         }
 
         Pregunta guardada = preguntasDAO.save(pregunta);
-
-        gestorAuditoria.registrarOperacion(
-                usuario,
-                "MODIFICACION Pregunta",
-                "Pregunta: " + guardada.getNombre() + " (ID: " + guardada.getId() + ")"
-        );
+        notificarEvento(TipoEventoPregunta.MODIFICACION, usuario, guardada);
 
         return aDTO(guardada, true);
     }
@@ -237,14 +235,14 @@ public class GestorPreguntas {
         Pregunta pregunta = encontrada.get();
         pregunta.setEliminado(true);
         preguntasDAO.save(pregunta);
-
-        gestorAuditoria.registrarOperacion(
-                usuario,
-                "BAJA Pregunta",
-                "Pregunta: " + pregunta.getNombre() + " (ID: " + pregunta.getId() + ")"
-        );
+        notificarEvento(TipoEventoPregunta.BAJA, usuario, pregunta);
 
         return Optional.ofNullable(pregunta.getNombre());
+    }
+
+    private void notificarEvento(TipoEventoPregunta tipo, String usuario, Pregunta pregunta) {
+        setChanged();
+        notifyObservers(new EventoPregunta(tipo, usuario, pregunta.getId(), pregunta.getNombre()));
     }
 
     private Pregunta buscarPreguntaActiva(Long idPregunta) {
