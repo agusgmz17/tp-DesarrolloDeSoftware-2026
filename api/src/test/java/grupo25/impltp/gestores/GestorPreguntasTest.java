@@ -7,6 +7,7 @@ import grupo25.impltp.dto.ItemRespuestaDTO;
 import grupo25.impltp.dto.PreguntaDTO;
 import grupo25.impltp.entidades.Competencia;
 import grupo25.impltp.entidades.Factor;
+import grupo25.impltp.entidades.ItemsRespuesta;
 import grupo25.impltp.entidades.OpcionDeRespuesta;
 import grupo25.impltp.entidades.Pregunta;
 import grupo25.impltp.excepciones.ValidacionException;
@@ -69,6 +70,15 @@ class GestorPreguntasTest {
         op.setDescripcion(nombre);
         op.setEliminado(false);
         return op;
+    }
+
+    private ItemsRespuesta itemEntidad(int id, int orden, double ponderacion, OpcionDeRespuesta opcion) {
+        ItemsRespuesta item = new ItemsRespuesta();
+        item.setId(id);
+        item.setOrden(orden);
+        item.setPonderacion(ponderacion);
+        item.setOpcionDeRespuesta(opcion);
+        return item;
     }
 
     private Pregunta pregunta(int id, String nombre, boolean eliminada) {
@@ -248,6 +258,213 @@ class GestorPreguntasTest {
 
         assertTrue(ex.getMessage().contains("enunciado"));
         verify(preguntasDAO, never()).save(any());
+    }
+
+    // ---------- CU022: obtener por id y modificar ----------
+
+    @Test
+    void obtenerPorIdDevuelvePreguntaActivaConRespuestasOrdenadas() {
+        Pregunta p = pregunta(7, "P7", false);
+        p.agregarItemRespuesta(itemEntidad(102, 2, 3.0, opcionActiva(11, "A VECES")));
+        p.agregarItemRespuesta(itemEntidad(101, 1, 7.0, opcionActiva(10, "SIEMPRE")));
+        when(preguntasDAO.findById(7)).thenReturn(Optional.of(p));
+
+        PreguntaDTO dto = gestor.obtenerPreguntaPorId(7L);
+
+        assertEquals(7L, dto.getId());
+        assertEquals("P7", dto.getNombre());
+        assertEquals("LIDERAZGO", dto.getNombreCompetencia());
+        assertEquals("GESTIÓN DEL TIEMPO", dto.getNombreFactor());
+        assertEquals(2, dto.getRespuestas().size());
+        assertEquals(1, dto.getRespuestas().get(0).getOrden());
+        assertEquals("SIEMPRE", dto.getRespuestas().get(0).getDescripcion());
+        assertEquals(2, dto.getRespuestas().get(1).getOrden());
+        assertEquals("A VECES", dto.getRespuestas().get(1).getDescripcion());
+    }
+
+    @Test
+    void obtenerPorIdInexistenteOEliminadaDa404() {
+        when(preguntasDAO.findById(99)).thenReturn(Optional.empty());
+        when(preguntasDAO.findById(8)).thenReturn(Optional.of(pregunta(8, "P8", true)));
+
+        assertThrows(RecursoNoEncontradoException.class, () -> gestor.obtenerPreguntaPorId(99L));
+        assertThrows(RecursoNoEncontradoException.class, () -> gestor.obtenerPreguntaPorId(8L));
+        assertThrows(RecursoNoEncontradoException.class, () -> gestor.obtenerPreguntaPorId(null));
+    }
+
+    @Test
+    void modificarNormalizaActualizaOpcionesMantieneFactorYRegistraAuditoria() {
+        OpcionDeRespuesta op10 = opcionActiva(10, "SIEMPRE");
+        OpcionDeRespuesta op11 = opcionActiva(11, "A VECES");
+        OpcionDeRespuesta op12 = opcionActiva(12, "NUNCA");
+
+        Pregunta p = pregunta(7, "P7", false);
+        p.agregarItemRespuesta(itemEntidad(100, 1, 7.0, op10));
+        p.agregarItemRespuesta(itemEntidad(101, 2, 3.0, op11));
+
+        PreguntaDTO entrada = new PreguntaDTO();
+        entrada.setIdFactor(999L); // Factor es solo lectura en CU022: no debe sobrescribirse
+        entrada.setNombre("  priorización actualizada  ");
+        entrada.setEnunciado("  ¿cómo organiza hoy sus tareas?  ");
+        entrada.setDescripcion("  nueva desc  ");
+        entrada.setRespuestas(List.of(
+                itemDto(1, 10L, 4.0),
+                itemDto(2, 12L, 6.0)
+        ));
+
+        when(preguntasDAO.findById(7)).thenReturn(Optional.of(p));
+        when(preguntasDAO.existsByFactorIdAndNombreIgnoreCaseAndEliminadoFalseAndIdNot(5L, "PRIORIZACIÓN ACTUALIZADA", 7))
+                .thenReturn(false);
+        when(preguntasDAO.existsByFactorIdAndEnunciadoIgnoreCaseAndEliminadoFalseAndIdNot(5L, "¿CÓMO ORGANIZA HOY SUS TAREAS?", 7))
+                .thenReturn(false);
+        when(opcionDeRespuestaDAO.findById(10)).thenReturn(Optional.of(op10));
+        when(opcionDeRespuestaDAO.findById(12)).thenReturn(Optional.of(op12));
+        when(preguntasDAO.save(p)).thenReturn(p);
+
+        PreguntaDTO actualizada = gestor.modificarPregunta(7L, entrada, "CONSULTOR");
+
+        assertEquals(7L, actualizada.getId());
+        assertEquals(5L, actualizada.getIdFactor());
+        assertEquals("PRIORIZACIÓN ACTUALIZADA", actualizada.getNombre());
+        assertEquals("¿CÓMO ORGANIZA HOY SUS TAREAS?", actualizada.getEnunciado());
+        assertEquals("NUEVA DESC", actualizada.getDescripcion());
+        assertEquals(2, actualizada.getRespuestas().size());
+        assertEquals(100L, actualizada.getRespuestas().get(0).getId());
+        assertEquals(4.0, actualizada.getRespuestas().get(0).getPonderacion());
+        assertEquals(12L, actualizada.getRespuestas().get(1).getIdOpcionRespuesta());
+        assertEquals(6.0, actualizada.getRespuestas().get(1).getPonderacion());
+        verify(preguntasDAO).save(p);
+        verify(gestorAuditoria).registrarOperacion(
+                "CONSULTOR",
+                "MODIFICACION Pregunta",
+                "Pregunta: PRIORIZACIÓN ACTUALIZADA (ID: 7)"
+        );
+    }
+
+    @Test
+    void modificarPreguntaInexistenteOEliminadaDa404() {
+        when(preguntasDAO.findById(99)).thenReturn(Optional.empty());
+        when(preguntasDAO.findById(8)).thenReturn(Optional.of(pregunta(8, "P8", true)));
+
+        assertThrows(RecursoNoEncontradoException.class,
+                () -> gestor.modificarPregunta(99L, dtoValido(), "CONSULTOR"));
+        assertThrows(RecursoNoEncontradoException.class,
+                () -> gestor.modificarPregunta(8L, dtoValido(), "CONSULTOR"));
+        verify(preguntasDAO, never()).save(any());
+        verifyNoInteractions(gestorAuditoria);
+    }
+
+    @Test
+    void modificarSinCamposObligatoriosInformaTodasLasOmisiones() {
+        when(preguntasDAO.findById(7)).thenReturn(Optional.of(pregunta(7, "P7", false)));
+
+        ValidacionException ex = assertThrows(ValidacionException.class,
+                () -> gestor.modificarPregunta(7L, new PreguntaDTO(), "CONSULTOR"));
+
+        assertEquals(3, ex.getDetalles().size());
+        verify(preguntasDAO, never()).save(any());
+        verifyNoInteractions(gestorAuditoria);
+    }
+
+    @Test
+    void modificarConCamposExcedidosInformaTodosLosExcesos() {
+        when(preguntasDAO.findById(7)).thenReturn(Optional.of(pregunta(7, "P7", false)));
+        PreguntaDTO dto = dtoValido();
+        dto.setNombre("A".repeat(GestorPreguntas.MAX_NOMBRE + 1));
+        dto.setEnunciado("B".repeat(GestorPreguntas.MAX_ENUNCIADO + 1));
+        dto.setDescripcion("C".repeat(GestorPreguntas.MAX_DESCRIPCION + 1));
+
+        ValidacionException ex = assertThrows(ValidacionException.class,
+                () -> gestor.modificarPregunta(7L, dto, "CONSULTOR"));
+
+        assertEquals(3, ex.getDetalles().size());
+        verify(preguntasDAO, never()).save(any());
+        verifyNoInteractions(gestorAuditoria);
+    }
+
+    @Test
+    void modificarConPonderacionesQueNoSumanDiezFalla() {
+        when(preguntasDAO.findById(7)).thenReturn(Optional.of(pregunta(7, "P7", false)));
+        PreguntaDTO dto = dtoValido();
+        dto.setRespuestas(List.of(itemDto(1, 10L, 5.0), itemDto(2, 11L, 3.0)));
+
+        ValidacionException ex = assertThrows(ValidacionException.class,
+                () -> gestor.modificarPregunta(7L, dto, "CONSULTOR"));
+
+        assertTrue(ex.getDetalles().get(0).contains("10"));
+        verify(preguntasDAO, never()).save(any());
+        verifyNoInteractions(gestorAuditoria);
+    }
+
+    @Test
+    void modificarConPonderacionNegativaFalla() {
+        when(preguntasDAO.findById(7)).thenReturn(Optional.of(pregunta(7, "P7", false)));
+        PreguntaDTO dto = dtoValido();
+        dto.setRespuestas(List.of(itemDto(1, 10L, 12.0), itemDto(2, 11L, -2.0)));
+
+        assertThrows(ValidacionException.class,
+                () -> gestor.modificarPregunta(7L, dto, "CONSULTOR"));
+        verify(preguntasDAO, never()).save(any());
+        verifyNoInteractions(gestorAuditoria);
+    }
+
+    @Test
+    void modificarConOpcionRepetidaFalla() {
+        when(preguntasDAO.findById(7)).thenReturn(Optional.of(pregunta(7, "P7", false)));
+        PreguntaDTO dto = dtoValido();
+        dto.setRespuestas(List.of(itemDto(1, 10L, 5.0), itemDto(2, 10L, 5.0)));
+
+        assertThrows(ValidacionException.class,
+                () -> gestor.modificarPregunta(7L, dto, "CONSULTOR"));
+        verify(preguntasDAO, never()).save(any());
+        verifyNoInteractions(gestorAuditoria);
+    }
+
+    @Test
+    void modificarConNombreDuplicadoEnOtraPreguntaDaConflicto() {
+        when(preguntasDAO.findById(7)).thenReturn(Optional.of(pregunta(7, "P7", false)));
+        when(preguntasDAO.existsByFactorIdAndNombreIgnoreCaseAndEliminadoFalseAndIdNot(5L, "PRIORIZACIÓN DIARIA", 7))
+                .thenReturn(true);
+        when(preguntasDAO.existsByFactorIdAndEnunciadoIgnoreCaseAndEliminadoFalseAndIdNot(5L, "¿CÓMO PRIORIZA SUS TAREAS?", 7))
+                .thenReturn(false);
+
+        IllegalStateException ex = assertThrows(IllegalStateException.class,
+                () -> gestor.modificarPregunta(7L, dtoValido(), "CONSULTOR"));
+
+        assertTrue(ex.getMessage().contains("nombre"));
+        verify(preguntasDAO, never()).save(any());
+        verifyNoInteractions(gestorAuditoria);
+    }
+
+    @Test
+    void modificarConEnunciadoDuplicadoEnOtraPreguntaDaConflicto() {
+        when(preguntasDAO.findById(7)).thenReturn(Optional.of(pregunta(7, "P7", false)));
+        when(preguntasDAO.existsByFactorIdAndNombreIgnoreCaseAndEliminadoFalseAndIdNot(5L, "PRIORIZACIÓN DIARIA", 7))
+                .thenReturn(false);
+        when(preguntasDAO.existsByFactorIdAndEnunciadoIgnoreCaseAndEliminadoFalseAndIdNot(5L, "¿CÓMO PRIORIZA SUS TAREAS?", 7))
+                .thenReturn(true);
+
+        IllegalStateException ex = assertThrows(IllegalStateException.class,
+                () -> gestor.modificarPregunta(7L, dtoValido(), "CONSULTOR"));
+
+        assertTrue(ex.getMessage().contains("enunciado"));
+        verify(preguntasDAO, never()).save(any());
+        verifyNoInteractions(gestorAuditoria);
+    }
+
+    @Test
+    void modificarConOpcionInexistenteDa404() {
+        when(preguntasDAO.findById(7)).thenReturn(Optional.of(pregunta(7, "P7", false)));
+        when(preguntasDAO.existsByFactorIdAndNombreIgnoreCaseAndEliminadoFalseAndIdNot(5L, "PRIORIZACIÓN DIARIA", 7))
+                .thenReturn(false);
+        when(preguntasDAO.existsByFactorIdAndEnunciadoIgnoreCaseAndEliminadoFalseAndIdNot(5L, "¿CÓMO PRIORIZA SUS TAREAS?", 7))
+                .thenReturn(false);
+        when(opcionDeRespuestaDAO.findById(10)).thenReturn(Optional.empty());
+
+        assertThrows(RecursoNoEncontradoException.class,
+                () -> gestor.modificarPregunta(7L, dtoValido(), "CONSULTOR"));
+        verify(preguntasDAO, never()).save(any());
+        verifyNoInteractions(gestorAuditoria);
     }
 
     // ---------- CU023: dar de baja ----------

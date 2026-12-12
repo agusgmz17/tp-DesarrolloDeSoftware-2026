@@ -33,6 +33,17 @@ export type NuevaPregunta = {
   }[];
 };
 
+export type ModificarPregunta = {
+  nombre: string;
+  enunciado: string;
+  descripcion?: string;
+  respuestas: {
+    idOpcionRespuesta: number;
+    orden: number;
+    ponderacion: number;
+  }[];
+};
+
 export type CriteriosPregunta = {
   competencia: string;
   factor: string;
@@ -55,9 +66,19 @@ export function buscarPreguntas(criterios: CriteriosPregunta): Promise<Pregunta[
   return api.get<Pregunta[]>(query ? `/api/preguntas?${query}` : "/api/preguntas");
 }
 
+/** CU022 (Paso 1): obtiene una pregunta activa por ID con sus opciones de respuesta. */
+export function obtenerPregunta(id: number): Promise<Pregunta> {
+  return api.get<Pregunta>(`/api/preguntas/${id}`);
+}
+
 /** CU021: da de alta una nueva pregunta con sus opciones de respuesta ponderadas. */
 export function crearPregunta(datos: NuevaPregunta): Promise<Pregunta> {
   return api.post<Pregunta>("/api/preguntas", datos);
+}
+
+/** CU022: modifica los datos de una pregunta existente. */
+export function modificarPregunta(id: number, datos: ModificarPregunta): Promise<Pregunta> {
+  return api.put<Pregunta>(`/api/preguntas/${id}`, datos);
 }
 
 /** CU023: baja lógica de una pregunta. */

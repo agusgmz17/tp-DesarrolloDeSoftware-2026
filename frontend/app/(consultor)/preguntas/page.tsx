@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import Alerta from "@/components/Alerta";
 import Cargando from "@/components/Cargando";
 import Dialogo from "@/components/Dialogo";
@@ -19,8 +20,9 @@ const CLASE_CAMPO =
 const CLASE_BOTON =
     "rounded-full px-5 py-2.5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50";
 
-/** CU020 – Gestionar preguntas (búsqueda) con CU021 – Dar de alta pregunta y CU023 – Dar de baja pregunta. */
+/** CU020 – Gestionar preguntas (búsqueda) con CU021 (Alta), CU022 (Modificar) y CU023 (Baja). */
 export default function GestionarPreguntas() {
+  const router = useRouter();
   const [criterios, setCriterios] = useState<CriteriosPregunta>(CRITERIOS_VACIOS);
   // Criterios de la última búsqueda ejecutada: con ellos se refresca la grilla tras una baja.
   const [ultimaBusqueda, setUltimaBusqueda] = useState<CriteriosPregunta | null>(null);
@@ -199,9 +201,11 @@ export default function GestionarPreguntas() {
                 </button>
                 <button
                     type="button"
-                    disabled
-                    title="Modificar pregunta (CU022): pendiente"
-                    className={`${CLASE_BOTON} border border-slate-400 bg-slate-100`}
+                    disabled={!seleccionada}
+                    onClick={() => {
+                      if (seleccionada) router.push(`/preguntas/${seleccionada.id}/editar`);
+                    }}
+                    className={`${CLASE_BOTON} border border-slate-400 bg-slate-100 hover:bg-slate-200`}
                 >
                   ✎ Modificar
                 </button>

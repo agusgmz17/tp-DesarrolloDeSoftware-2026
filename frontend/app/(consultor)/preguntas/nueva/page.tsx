@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Alerta from "@/components/Alerta";
 import Cargando from "@/components/Cargando";
@@ -27,7 +27,9 @@ const MAX_DESCRIPCION = 255;
 /** Emite un tono suave de alerta auditiva (Diagrama de Secuencia CU021, paso 10). */
 function emitirAlertaSuave() {
     try {
-        const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+        const AudioCtx =
+            window.AudioContext ||
+            (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
         if (!AudioCtx) return;
         const ctx = new AudioCtx();
         const osc = ctx.createOscillator();
@@ -69,6 +71,27 @@ export default function NuevaPreguntaPage() {
     const [enviando, setEnviando] = useState(false);
     const [error, setError] = useState<ErrorVisible | null>(null);
     const [nombreCreado, setNombreCreado] = useState<string | null>(null);
+
+    const resetearCampos = useCallback(() => {
+        setIdCompetencia("");
+        setIdFactor("");
+        setFactores([]);
+        setNombre("");
+        setEnunciado("");
+        setDescripcion("");
+        setOpcionSeleccionada("");
+        setFilasOpciones([]);
+        setEnviando(false);
+        setError(null);
+        setNombreCreado(null);
+    }, []);
+
+    // Limpia el formulario al salir de la pantalla (Cancelar, Atrás o cambio de ruta)
+    useEffect(() => {
+        return () => {
+            resetearCampos();
+        };
+    }, [resetearCampos]);
 
     // Carga inicial de competencias y opciones de respuesta activas
     useEffect(() => {
@@ -114,7 +137,9 @@ export default function NuevaPreguntaPage() {
                 if (!activo) return;
                 const apiError = e instanceof ApiError ? e : null;
                 setError({
-                    mensaje: apiError?.message ?? "No se pudieron cargar los factores de la competencia seleccionada.",
+                    mensaje:
+                        apiError?.message ??
+                        "No se pudieron cargar los factores de la competencia seleccionada.",
                     detalles: apiError?.detalles ?? [],
                 });
             })
@@ -166,23 +191,13 @@ export default function NuevaPreguntaPage() {
     }
 
     function limpiarFormulario() {
-        setIdCompetencia("");
-        setIdFactor("");
-        setFactores([]);
-        setNombre("");
-        setEnunciado("");
-        setDescripcion("");
-        setOpcionSeleccionada("");
-        setFilasOpciones([]);
-        setError(null);
-        setNombreCreado(null);
+        resetearCampos();
         setTimeout(() => selectCompetenciaRef.current?.focus(), 0);
     }
 
     /** Flujo 1.A.2 y Paso 5/6: redirige al CU020 – Gestionar preguntas. */
     function volverAGestionPreguntas() {
-        setError(null);
-        setNombreCreado(null);
+        resetearCampos();
         router.push("/preguntas");
     }
 
@@ -256,7 +271,9 @@ export default function NuevaPreguntaPage() {
         if (Math.abs(total - 10) > 0.0001) {
             setError({
                 mensaje: "Error en las ponderaciones de las opciones de respuesta.",
-                detalles: ["La suma de las ponderaciones de las opciones de respuesta debe ser igual a 10 puntos."],
+                detalles: [
+                    "La suma de las ponderaciones de las opciones de respuesta debe ser igual a 10 puntos.",
+                ],
             });
             return;
         }
@@ -358,7 +375,9 @@ export default function NuevaPreguntaPage() {
                         <label htmlFor="nombre" className="block text-sm font-medium">
                             Nombre de Pregunta (*)
                         </label>
-                        <span className={`text-xs ${nombre.length > MAX_NOMBRE ? "font-semibold text-red-600" : "text-slate-500"}`}>
+                        <span
+                            className={`text-xs ${nombre.length > MAX_NOMBRE ? "font-semibold text-red-600" : "text-slate-500"}`}
+                        >
               {nombre.length}/{MAX_NOMBRE}
             </span>
                     </div>
@@ -378,7 +397,9 @@ export default function NuevaPreguntaPage() {
                         <label htmlFor="enunciado" className="block text-sm font-medium">
                             Pregunta (*)
                         </label>
-                        <span className={`text-xs ${enunciado.length > MAX_ENUNCIADO ? "font-semibold text-red-600" : "text-slate-500"}`}>
+                        <span
+                            className={`text-xs ${enunciado.length > MAX_ENUNCIADO ? "font-semibold text-red-600" : "text-slate-500"}`}
+                        >
               {enunciado.length}/{MAX_ENUNCIADO}
             </span>
                     </div>
@@ -397,7 +418,9 @@ export default function NuevaPreguntaPage() {
                         <label htmlFor="descripcion" className="block text-sm font-medium">
                             Descripción (Opcional)
                         </label>
-                        <span className={`text-xs ${descripcion.length > MAX_DESCRIPCION ? "font-semibold text-red-600" : "text-slate-500"}`}>
+                        <span
+                            className={`text-xs ${descripcion.length > MAX_DESCRIPCION ? "font-semibold text-red-600" : "text-slate-500"}`}
+                        >
               {descripcion.length}/{MAX_DESCRIPCION}
             </span>
                     </div>
@@ -460,7 +483,9 @@ export default function NuevaPreguntaPage() {
                                                     step="any"
                                                     aria-label={`Ponderación para ${fila.descripcion}`}
                                                     value={fila.ponderacion}
-                                                    onChange={(e) => actualizarPonderacion(fila.idOpcionRespuesta, e.target.value)}
+                                                    onChange={(e) =>
+                                                        actualizarPonderacion(fila.idOpcionRespuesta, e.target.value)
+                                                    }
                                                     placeholder="0 a 10"
                                                     className="block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm"
                                                 />

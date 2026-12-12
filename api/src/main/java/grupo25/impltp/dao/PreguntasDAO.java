@@ -28,4 +28,8 @@ public interface PreguntasDAO extends JpaRepository<Pregunta, Integer> {
     boolean existsByFactorIdAndNombreIgnoreCaseAndEliminadoFalse(Long idFactor, String nombre);
 
     boolean existsByFactorIdAndEnunciadoIgnoreCaseAndEliminadoFalse(Long idFactor, String enunciado);
+
+    boolean existsByFactorIdAndNombreIgnoreCaseAndEliminadoFalseAndIdNot(Long idFactor, String nombre, Integer id);
+
+    boolean existsByFactorIdAndEnunciadoIgnoreCaseAndEliminadoFalseAndIdNot(Long idFactor, String enunciado, Integer id);
 }

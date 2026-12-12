@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -21,7 +22,8 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 /**
- * CU020 – Gestionar preguntas (búsqueda), CU021 – Dar de alta pregunta y CU023 – Dar de baja pregunta.
+ * CU020 – Gestionar preguntas (búsqueda), CU021 – Dar de alta pregunta,
+ * CU022 – Modificar pregunta y CU023 – Dar de baja pregunta.
  * Solo para consultores (perfil por defecto de la API).
  */
 @RestController
@@ -42,6 +44,14 @@ public class PreguntasApiController {
     }
 
     /**
+     * CU022 (Paso 1): obtiene los datos completos de una pregunta activa con sus opciones ponderadas.
+     */
+    @GetMapping("/{id}")
+    public PreguntaDTO obtenerPorId(@PathVariable Long id) {
+        return gestorPreguntas.obtenerPreguntaPorId(id);
+    }
+
+    /**
      * CU021: registra una nueva pregunta con sus opciones de respuesta ponderadas
      * y registra la auditoría con el usuario de la sesión.
      */
@@ -50,6 +60,17 @@ public class PreguntasApiController {
     public PreguntaDTO darDeAlta(@RequestBody PreguntaDTO dto, HttpSession session) {
         String usuario = SesionActual.usuario(session).orElseThrow(NoAutenticadoException::new);
         return gestorPreguntas.darAltaPregunta(dto, usuario);
+    }
+
+    /**
+     * CU022: modifica los datos de una pregunta existente y registra auditoría.
+     */
+    @PutMapping("/{id}")
+    public PreguntaDTO modificar(@PathVariable Long id,
+                                 @RequestBody PreguntaDTO dto,
+                                 HttpSession session) {
+        String usuario = SesionActual.usuario(session).orElseThrow(NoAutenticadoException::new);
+        return gestorPreguntas.modificarPregunta(id, dto, usuario);
     }
 
     /**

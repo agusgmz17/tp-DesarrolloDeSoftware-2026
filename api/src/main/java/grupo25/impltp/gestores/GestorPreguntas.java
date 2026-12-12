@@ -16,8 +16,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -62,6 +64,15 @@ public class GestorPreguntas {
     }
 
     /**
+     * CU022 (Paso 1): obtiene una pregunta activa por ID junto con sus ítems de respuesta ordenados.
+     */
+    @Transactional(readOnly = true)
+    public PreguntaDTO obtenerPreguntaPorId(Long idPregunta) {
+        Pregunta pregunta = buscarPreguntaActiva(idPregunta);
+        return aDTO(pregunta, true);
+    }
+
+    /**
      * CU021 – Dar de alta Pregunta.
      * Valida campos obligatorios (2.A), longitudes máximas (2.B), ponderaciones (suma = 10, valores >= 0),
      * existencia del factor y opciones, y unicidad por nombre y enunciado dentro del factor (2.C).
@@ -76,98 +87,22 @@ public class GestorPreguntas {
                 ? dto.getRespuestas()
                 : List.of();
 
-        // Flujo 2.A: campos obligatorios (Descripción es opcional)
-        List<String> omisiones = new ArrayList<>();
-        if (idFactor == null) {
-            omisiones.add("Debe seleccionar una competencia y un factor.");
-        }
-        if (nombre.isEmpty()) {
-            omisiones.add("Debe ingresar el nombre de la pregunta.");
-        }
-        if (enunciado.isEmpty()) {
-            omisiones.add("Debe ingresar la pregunta.");
-        }
-        if (respuestas.isEmpty()) {
-            omisiones.add("Debe seleccionar al menos una opción de respuesta.");
-        } else {
-            boolean faltaOpcion = respuestas.stream().anyMatch(i -> resolverIdOpcion(i) == null);
-            boolean faltaPonderacion = respuestas.stream().anyMatch(i -> i == null || i.getPonderacion() == null);
-            if (faltaOpcion) {
-                omisiones.add("Todas las filas de opciones de respuesta deben tener una opción válida.");
-            }
-            if (faltaPonderacion) {
-                omisiones.add("Debe ingresar la ponderación de todas las opciones de respuesta.");
-            }
-        }
-        if (!omisiones.isEmpty()) {
-            throw new ValidacionException("Debe completar todos los campos obligatorios.", omisiones);
-        }
+        validarObligatorios(idFactor, true, nombre, enunciado, respuestas);
+        validarLongitudes(nombre, enunciado, descripcion);
+        validarPonderaciones(respuestas);
 
-        // Flujo 2.B: longitudes máximas
-        List<String> excesos = new ArrayList<>();
-        if (nombre.length() > MAX_NOMBRE) {
-            excesos.add("El nombre de la pregunta no puede superar los " + MAX_NOMBRE + " caracteres.");
-        }
-        if (enunciado.length() > MAX_ENUNCIADO) {
-            excesos.add("La pregunta no puede superar los " + MAX_ENUNCIADO + " caracteres.");
-        }
-        if (descripcion.length() > MAX_DESCRIPCION) {
-            excesos.add("La descripción no puede superar los " + MAX_DESCRIPCION + " caracteres.");
-        }
-        if (!excesos.isEmpty()) {
-            throw new ValidacionException("Algunos campos exceden la longitud máxima permitida.", excesos);
-        }
-
-        // Validación de ponderaciones (Observación: >= 0 y suman exactamente 10)
-        List<String> erroresPonderacion = new ArrayList<>();
-        Set<Long> opcionesUsadas = new HashSet<>();
-        double suma = 0.0;
-        for (ItemRespuestaDTO item : respuestas) {
-            Long idOpcion = resolverIdOpcion(item);
-            if (!opcionesUsadas.add(idOpcion)) {
-                erroresPonderacion.add("No se puede repetir la misma opción de respuesta en la pregunta.");
-                break;
-            }
-        }
-        for (ItemRespuestaDTO item : respuestas) {
-            double pond = item.getPonderacion();
-            if (Double.isNaN(pond) || Double.isInfinite(pond) || pond < 0) {
-                erroresPonderacion.add("Las ponderaciones deben ser siempre 0 o positivas.");
-                break;
-            }
-            suma += pond;
-        }
-        if (erroresPonderacion.isEmpty() && Math.abs(suma - SUMA_PONDERACIONES_ESPERADA) > TOLERANCIA_PONDERACION) {
-            erroresPonderacion.add("La suma de las ponderaciones de las opciones de respuesta debe ser igual a 10 puntos.");
-        }
-        if (!erroresPonderacion.isEmpty()) {
-            throw new ValidacionException("Error en las ponderaciones de las opciones de respuesta.", erroresPonderacion);
-        }
-
-        // Factor existente y activo
         Factor factor = factorDAO.findById(idFactor)
                 .filter(f -> !Boolean.TRUE.equals(f.getEliminado()))
                 .orElseThrow(() -> new RecursoNoEncontradoException(
                         "El factor seleccionado no existe o fue eliminado."));
 
-        // Flujo 2.C + Observación (1): unicidad de nombre y pregunta (enunciado) para ese factor/competencia
         boolean nombreExiste = preguntasDAO.existsByFactorIdAndNombreIgnoreCaseAndEliminadoFalse(idFactor, nombre);
         boolean enunciadoExiste = preguntasDAO.existsByFactorIdAndEnunciadoIgnoreCaseAndEliminadoFalse(idFactor, enunciado);
+        validarUnicidad(nombreExiste, enunciadoExiste);
 
-        if (nombreExiste && enunciadoExiste) {
-            throw new IllegalStateException(
-                    "Ya existe una pregunta con el nombre y el enunciado ingresados para la competencia y factor seleccionados.");
-        }
-        if (nombreExiste) {
-            throw new IllegalStateException(
-                    "Ya existe una pregunta con el nombre ingresado para la competencia y factor seleccionados.");
-        }
-        if (enunciadoExiste) {
-            throw new IllegalStateException(
-                    "Ya existe una pregunta con el enunciado ingresado para la competencia y factor seleccionados.");
-        }
+        List<ItemRespuestaDTO> ordenadas = ordenarRespuestas(respuestas);
+        Map<Integer, OpcionDeRespuesta> opcionesResueltas = resolverOpcionesActivas(ordenadas);
 
-        // Creación de la entidad Pregunta y sus ItemsRespuesta ordenados
         Pregunta nuevaPregunta = new Pregunta();
         nuevaPregunta.setNombre(nombre);
         nuevaPregunta.setEnunciado(enunciado);
@@ -175,22 +110,13 @@ public class GestorPreguntas {
         nuevaPregunta.setFactor(factor);
         nuevaPregunta.setEliminado(false);
 
-        List<ItemRespuestaDTO> ordenadas = new ArrayList<>(respuestas);
-        ordenadas.sort(Comparator.comparing(
-                i -> i.getOrden() != null ? i.getOrden() : Integer.MAX_VALUE));
-
         int ordenSecuencial = 1;
         for (ItemRespuestaDTO itemDto : ordenadas) {
-            Long idOpcion = resolverIdOpcion(itemDto);
-            OpcionDeRespuesta opcion = opcionDeRespuestaDAO.findById(idOpcion.intValue())
-                    .filter(o -> !Boolean.TRUE.equals(o.getEliminado()))
-                    .orElseThrow(() -> new RecursoNoEncontradoException(
-                            "Una de las opciones de respuesta seleccionadas no existe o fue eliminada."));
-
+            int idOpcionInt = resolverIdOpcion(itemDto).intValue();
             ItemsRespuesta item = new ItemsRespuesta();
             item.setOrden(itemDto.getOrden() != null && itemDto.getOrden() > 0 ? itemDto.getOrden() : ordenSecuencial);
             item.setPonderacion(itemDto.getPonderacion());
-            item.setOpcionDeRespuesta(opcion);
+            item.setOpcionDeRespuesta(opcionesResueltas.get(idOpcionInt));
             nuevaPregunta.agregarItemRespuesta(item);
             ordenSecuencial++;
         }
@@ -200,6 +126,96 @@ public class GestorPreguntas {
         gestorAuditoria.registrarOperacion(
                 usuario,
                 "ALTA Pregunta",
+                "Pregunta: " + guardada.getNombre() + " (ID: " + guardada.getId() + ")"
+        );
+
+        return aDTO(guardada, true);
+    }
+
+    /**
+     * CU022 – Modificar Pregunta.
+     * Mantiene Competencia y Factor en solo lectura; valida omisiones (2.A), longitudes (2.B),
+     * ponderaciones (>= 0 y suma = 10), existencia de opciones activas y unicidad excluyendo la propia pregunta (2.C).
+     */
+    @Transactional
+    public PreguntaDTO modificarPregunta(Long idPregunta, PreguntaDTO dto, String usuario) {
+        Pregunta pregunta = buscarPreguntaActiva(idPregunta);
+
+        String nombre = normalizar(dto != null ? dto.getNombre() : null);
+        String enunciado = normalizar(dto != null ? dto.getEnunciado() : null);
+        String descripcion = normalizar(dto != null ? dto.getDescripcion() : null);
+        List<ItemRespuestaDTO> respuestas = (dto != null && dto.getRespuestas() != null)
+                ? dto.getRespuestas()
+                : List.of();
+
+        // Flujos 2.A, 2.B y validación de ponderaciones
+        validarObligatorios(null, false, nombre, enunciado, respuestas);
+        validarLongitudes(nombre, enunciado, descripcion);
+        validarPonderaciones(respuestas);
+
+        // Flujo 2.C + Observación (1): unicidad en la misma competencia y factor excluyendo la propia pregunta
+        Long idFactor = pregunta.getFactor() != null ? pregunta.getFactor().getId() : null;
+        if (idFactor != null) {
+            boolean nombreExiste = preguntasDAO.existsByFactorIdAndNombreIgnoreCaseAndEliminadoFalseAndIdNot(
+                    idFactor, nombre, pregunta.getId());
+            boolean enunciadoExiste = preguntasDAO.existsByFactorIdAndEnunciadoIgnoreCaseAndEliminadoFalseAndIdNot(
+                    idFactor, enunciado, pregunta.getId());
+            validarUnicidad(nombreExiste, enunciadoExiste);
+        }
+
+        List<ItemRespuestaDTO> ordenadas = ordenarRespuestas(respuestas);
+        Map<Integer, OpcionDeRespuesta> opcionesResueltas = resolverOpcionesActivas(ordenadas);
+
+        // Actualización de campos editables (Competencia y Factor no se modifican)
+        pregunta.setNombre(nombre);
+        pregunta.setEnunciado(enunciado);
+        pregunta.setDescripcion(descripcion.isEmpty() ? null : descripcion);
+
+        if (pregunta.getItemsRespuesta() == null) {
+            pregunta.setItemsRespuesta(new ArrayList<>());
+        }
+
+        Map<Integer, ItemsRespuesta> existentesPorOpcion = new HashMap<>();
+        for (ItemsRespuesta existente : pregunta.getItemsRespuesta()) {
+            if (existente.getOpcionDeRespuesta() != null && existente.getOpcionDeRespuesta().getId() != null) {
+                existentesPorOpcion.put(existente.getOpcionDeRespuesta().getId(), existente);
+            }
+        }
+
+        Set<Integer> idsOpcionesNuevas = opcionesResueltas.keySet();
+        pregunta.getItemsRespuesta().removeIf(item ->
+                item.getOpcionDeRespuesta() == null
+                        || item.getOpcionDeRespuesta().getId() == null
+                        || !idsOpcionesNuevas.contains(item.getOpcionDeRespuesta().getId()));
+
+        int ordenSecuencial = 1;
+        for (ItemRespuestaDTO itemDto : ordenadas) {
+            int idOpcionInt = resolverIdOpcion(itemDto).intValue();
+            int ordenFinal = (itemDto.getOrden() != null && itemDto.getOrden() > 0)
+                    ? itemDto.getOrden()
+                    : ordenSecuencial;
+            OpcionDeRespuesta opcion = opcionesResueltas.get(idOpcionInt);
+
+            ItemsRespuesta existente = existentesPorOpcion.get(idOpcionInt);
+            if (existente != null) {
+                existente.setOrden(ordenFinal);
+                existente.setPonderacion(itemDto.getPonderacion());
+                existente.setOpcionDeRespuesta(opcion);
+            } else {
+                ItemsRespuesta nuevo = new ItemsRespuesta();
+                nuevo.setOrden(ordenFinal);
+                nuevo.setPonderacion(itemDto.getPonderacion());
+                nuevo.setOpcionDeRespuesta(opcion);
+                pregunta.agregarItemRespuesta(nuevo);
+            }
+            ordenSecuencial++;
+        }
+
+        Pregunta guardada = preguntasDAO.save(pregunta);
+
+        gestorAuditoria.registrarOperacion(
+                usuario,
+                "MODIFICACION Pregunta",
                 "Pregunta: " + guardada.getNombre() + " (ID: " + guardada.getId() + ")"
         );
 
@@ -229,6 +245,125 @@ public class GestorPreguntas {
         );
 
         return Optional.ofNullable(pregunta.getNombre());
+    }
+
+    private Pregunta buscarPreguntaActiva(Long idPregunta) {
+        if (idPregunta == null) {
+            throw new RecursoNoEncontradoException("La pregunta no existe o fue eliminada.");
+        }
+        return preguntasDAO.findById(idPregunta.intValue())
+                .filter(p -> !Boolean.TRUE.equals(p.getEliminado()))
+                .orElseThrow(() -> new RecursoNoEncontradoException(
+                        "La pregunta no existe o fue eliminada."));
+    }
+
+    private void validarObligatorios(Long idFactor,
+                                     boolean exigirFactor,
+                                     String nombre,
+                                     String enunciado,
+                                     List<ItemRespuestaDTO> respuestas) {
+        List<String> omisiones = new ArrayList<>();
+        if (exigirFactor && idFactor == null) {
+            omisiones.add("Debe seleccionar una competencia y un factor.");
+        }
+        if (nombre.isEmpty()) {
+            omisiones.add("Debe ingresar el nombre de la pregunta.");
+        }
+        if (enunciado.isEmpty()) {
+            omisiones.add("Debe ingresar la pregunta.");
+        }
+        if (respuestas.isEmpty()) {
+            omisiones.add("Debe seleccionar al menos una opción de respuesta.");
+        } else {
+            boolean faltaOpcion = respuestas.stream().anyMatch(i -> resolverIdOpcion(i) == null);
+            boolean faltaPonderacion = respuestas.stream().anyMatch(i -> i == null || i.getPonderacion() == null);
+            if (faltaOpcion) {
+                omisiones.add("Todas las filas de opciones de respuesta deben tener una opción válida.");
+            }
+            if (faltaPonderacion) {
+                omisiones.add("Debe ingresar la ponderación de todas las opciones de respuesta.");
+            }
+        }
+        if (!omisiones.isEmpty()) {
+            throw new ValidacionException("Debe completar todos los campos obligatorios.", omisiones);
+        }
+    }
+
+    private void validarLongitudes(String nombre, String enunciado, String descripcion) {
+        List<String> excesos = new ArrayList<>();
+        if (nombre.length() > MAX_NOMBRE) {
+            excesos.add("El nombre de la pregunta no puede superar los " + MAX_NOMBRE + " caracteres.");
+        }
+        if (enunciado.length() > MAX_ENUNCIADO) {
+            excesos.add("La pregunta no puede superar los " + MAX_ENUNCIADO + " caracteres.");
+        }
+        if (descripcion.length() > MAX_DESCRIPCION) {
+            excesos.add("La descripción no puede superar los " + MAX_DESCRIPCION + " caracteres.");
+        }
+        if (!excesos.isEmpty()) {
+            throw new ValidacionException("Algunos campos exceden la longitud máxima permitida.", excesos);
+        }
+    }
+
+    private void validarPonderaciones(List<ItemRespuestaDTO> respuestas) {
+        List<String> erroresPonderacion = new ArrayList<>();
+        Set<Long> opcionesUsadas = new HashSet<>();
+        double suma = 0.0;
+        for (ItemRespuestaDTO item : respuestas) {
+            Long idOpcion = resolverIdOpcion(item);
+            if (!opcionesUsadas.add(idOpcion)) {
+                erroresPonderacion.add("No se puede repetir la misma opción de respuesta en la pregunta.");
+                break;
+            }
+        }
+        for (ItemRespuestaDTO item : respuestas) {
+            double pond = item.getPonderacion();
+            if (Double.isNaN(pond) || Double.isInfinite(pond) || pond < 0) {
+                erroresPonderacion.add("Las ponderaciones deben ser siempre 0 o positivas.");
+                break;
+            }
+            suma += pond;
+        }
+        if (erroresPonderacion.isEmpty() && Math.abs(suma - SUMA_PONDERACIONES_ESPERADA) > TOLERANCIA_PONDERACION) {
+            erroresPonderacion.add("La suma de las ponderaciones de las opciones de respuesta debe ser igual a 10 puntos.");
+        }
+        if (!erroresPonderacion.isEmpty()) {
+            throw new ValidacionException("Error en las ponderaciones de las opciones de respuesta.", erroresPonderacion);
+        }
+    }
+
+    private void validarUnicidad(boolean nombreExiste, boolean enunciadoExiste) {
+        if (nombreExiste && enunciadoExiste) {
+            throw new IllegalStateException(
+                    "Ya existe una pregunta con el nombre y el enunciado ingresados para la competencia y factor seleccionados.");
+        }
+        if (nombreExiste) {
+            throw new IllegalStateException(
+                    "Ya existe una pregunta con el nombre ingresado para la competencia y factor seleccionados.");
+        }
+        if (enunciadoExiste) {
+            throw new IllegalStateException(
+                    "Ya existe una pregunta con el enunciado ingresado para la competencia y factor seleccionados.");
+        }
+    }
+
+    private List<ItemRespuestaDTO> ordenarRespuestas(List<ItemRespuestaDTO> respuestas) {
+        List<ItemRespuestaDTO> ordenadas = new ArrayList<>(respuestas);
+        ordenadas.sort(Comparator.comparing(i -> i.getOrden() != null ? i.getOrden() : Integer.MAX_VALUE));
+        return ordenadas;
+    }
+
+    private Map<Integer, OpcionDeRespuesta> resolverOpcionesActivas(List<ItemRespuestaDTO> ordenadas) {
+        Map<Integer, OpcionDeRespuesta> resueltas = new HashMap<>();
+        for (ItemRespuestaDTO itemDto : ordenadas) {
+            int idOpcionInt = resolverIdOpcion(itemDto).intValue();
+            OpcionDeRespuesta opcion = opcionDeRespuestaDAO.findById(idOpcionInt)
+                    .filter(o -> !Boolean.TRUE.equals(o.getEliminado()))
+                    .orElseThrow(() -> new RecursoNoEncontradoException(
+                            "Una de las opciones de respuesta seleccionadas no existe o fue eliminada."));
+            resueltas.put(idOpcionInt, opcion);
+        }
+        return resueltas;
     }
 
     private Long resolverIdOpcion(ItemRespuestaDTO item) {

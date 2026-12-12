@@ -38,6 +38,19 @@ class PreguntasApiControllerTest {
     }
 
     @Test
+    void obtenerPorIdDelegaEnElGestor() {
+        PreguntaDTO dto = new PreguntaDTO();
+        dto.setId(7L);
+        dto.setNombre("P7");
+        when(gestor.obtenerPreguntaPorId(7L)).thenReturn(dto);
+
+        PreguntaDTO resultado = new PreguntasApiController(gestor).obtenerPorId(7L);
+
+        assertEquals(7L, resultado.getId());
+        assertEquals("P7", resultado.getNombre());
+    }
+
+    @Test
     void darDeAltaDelegaEnElGestorConElUsuarioDeLaSesion() {
         MockHttpSession session = new MockHttpSession();
         SesionActual.iniciarConsultor(session, "CONSULTOR");
@@ -58,6 +71,30 @@ class PreguntasApiControllerTest {
     void darDeAltaSinUsuarioEnSesionNoLlegaAlGestor() {
         assertThrows(NoAutenticadoException.class,
                 () -> new PreguntasApiController(gestor).darDeAlta(new PreguntaDTO(), new MockHttpSession()));
+        verifyNoInteractions(gestor);
+    }
+
+    @Test
+    void modificarDelegaEnElGestorConElUsuarioDeLaSesion() {
+        MockHttpSession session = new MockHttpSession();
+        SesionActual.iniciarConsultor(session, "CONSULTOR");
+        PreguntaDTO entrada = new PreguntaDTO();
+        entrada.setNombre("PREGUNTA EDITADA");
+        PreguntaDTO salida = new PreguntaDTO();
+        salida.setId(7L);
+        salida.setNombre("PREGUNTA EDITADA");
+        when(gestor.modificarPregunta(7L, entrada, "CONSULTOR")).thenReturn(salida);
+
+        PreguntaDTO resultado = new PreguntasApiController(gestor).modificar(7L, entrada, session);
+
+        assertEquals(7L, resultado.getId());
+        assertEquals("PREGUNTA EDITADA", resultado.getNombre());
+    }
+
+    @Test
+    void modificarSinUsuarioEnSesionNoLlegaAlGestor() {
+        assertThrows(NoAutenticadoException.class,
+                () -> new PreguntasApiController(gestor).modificar(7L, new PreguntaDTO(), new MockHttpSession()));
         verifyNoInteractions(gestor);
     }
 
