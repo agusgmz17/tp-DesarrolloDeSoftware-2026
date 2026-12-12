@@ -21,4 +21,6 @@ public interface PuestoDAO extends JpaRepository<Puesto, Long> {
             @Param("nombre") String nombre,
             @Param("empresa") String empresa
     );
+
+    List<Puesto> findByEliminadoFalseOrderByNombrePuestoAsc();
 }

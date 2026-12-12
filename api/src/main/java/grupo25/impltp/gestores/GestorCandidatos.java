@@ -16,8 +16,8 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * Lógica de negocio de candidatos. Hoy implementa la importación (CU006); la búsqueda
- * ({@code buscarCandidatos}, CU025) se agrega en esta misma clase.
+ * Lógica de negocio de candidatos. Implementa la importación (CU006) y la búsqueda
+ * para evaluar (CU025).
  */
 @Service
 public class GestorCandidatos {
@@ -85,6 +85,37 @@ public class GestorCandidatos {
 
         candidatosDAO.saveAll(aGuardar);
         return new ResultadoImportacionDTO(creados, actualizados, eliminados);
+    }
+
+    /**
+     * CU025, paso 3: candidatos no eliminados cuyo apellido, nombre y/o número CONTIENEN el texto
+     * indicado (sin distinguir mayúsculas). Sin filtros devuelve todos.
+     */
+    @Transactional(readOnly = true)
+    public List<CandidatoDTO> buscarCandidatos(String apellido, String nombre, String nroCandidato) {
+        return candidatosDAO.buscarPorFiltros(normalizar(apellido), normalizar(nombre), normalizar(nroCandidato))
+                .stream()
+                .map(GestorCandidatos::aDto)
+                .toList();
+    }
+
+    static CandidatoDTO aDto(Candidato c) {
+        CandidatoDTO dto = new CandidatoDTO();
+        dto.setNroCandidato(c.getNroCandidato());
+        dto.setApellido(c.getApellido());
+        dto.setNombre(c.getNombre());
+        dto.setTipoDocumento(c.getTipoDocumento());
+        dto.setNroDocumento(c.getNroDocumento());
+        dto.setFechaNacimiento(c.getFechaNacimiento());
+        dto.setGenero(c.getGenero());
+        dto.setNacionalidad(c.getNacionalidad());
+        dto.setEmail(c.getEmail());
+        dto.setEscolaridad(c.getEscolaridad());
+        return dto;
+    }
+
+    private static String normalizar(String texto) {
+        return texto == null || texto.isBlank() ? null : texto.trim();
     }
 
     private void copiarDatos(CandidatoDTO origen, Candidato destino) {

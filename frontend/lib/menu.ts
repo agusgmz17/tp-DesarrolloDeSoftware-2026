@@ -46,4 +46,11 @@ export const OPCIONES_MENU: OpcionMenu[] = [
     href: "/orden-merito",
     disponible: true,
   },
+  {
+    cu: "CU025",
+    titulo: "Evaluar candidatos",
+    descripcion: "Elegir candidatos y un puesto, generar las claves de ingreso y exportarlas a Excel.",
+    href: "/evaluaciones",
+    disponible: true,
+  },
 ];

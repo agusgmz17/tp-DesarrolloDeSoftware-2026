@@ -1,8 +1,10 @@
 package grupo25.impltp.controladores.api;
 
+import grupo25.impltp.dto.CandidatoDTO;
 import grupo25.impltp.dto.ResultadoImportacionDTO;
 import grupo25.impltp.gestores.GestorCandidatos;
 import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -11,6 +13,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -25,6 +28,17 @@ public class CandidatoApiController {
 
     public CandidatoApiController(GestorCandidatos gestorCandidatos) {
         this.gestorCandidatos = gestorCandidatos;
+    }
+
+    /**
+     * CU025, paso 3: busca candidatos por apellido, nombre y/o número (criterio "contiene").
+     * Sin filtros devuelve todos los candidatos vigentes.
+     */
+    @GetMapping
+    public List<CandidatoDTO> buscar(@RequestParam(required = false) String apellido,
+                                     @RequestParam(required = false) String nombre,
+                                     @RequestParam(required = false) String nroCandidato) {
+        return gestorCandidatos.buscarCandidatos(apellido, nombre, nroCandidato);
     }
 
     /**

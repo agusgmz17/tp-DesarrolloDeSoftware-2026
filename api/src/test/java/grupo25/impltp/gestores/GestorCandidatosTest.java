@@ -154,4 +154,19 @@ class GestorCandidatosTest {
 
         verifyNoInteractions(candidatosDAO);
     }
+
+    @Test
+    void buscarNormalizaLosFiltrosYDevuelveDtos() {
+        Candidato c = existente("7", false);
+        c.setNombre("Ana");
+        c.setTipoDocumento("DNI");
+        c.setNroDocumento("30111222");
+        when(candidatosDAO.buscarPorFiltros("perez", null, null)).thenReturn(List.of(c));
+
+        List<CandidatoDTO> resultado = gestor.buscarCandidatos("  perez ", " ", null);
+
+        assertEquals(1, resultado.size());
+        assertEquals("7", resultado.get(0).getNroCandidato());
+        assertEquals("30111222", resultado.get(0).getNroDocumento());
+    }
 }
