@@ -1,6 +1,6 @@
 # Contrato de API
 
-Fuente: enunciado de Diseño de Sistemas (versión vigente de cada CU). Lo marcado **(decidir)** es una decisión de diseño que quedó abierta. Los CU 025, 026 y 028 tienen su propio documento en esta carpeta.
+Fuente: enunciado de Diseño de Sistemas (versión vigente de cada CU). Las decisiones de diseño se marcan como **Decidido**. Los CU 025, 026 y 028 tienen su propio documento en esta carpeta.
 
 ## Ya disponible (base común)
 
@@ -19,7 +19,8 @@ Body: `{ "usuario": string, "contrasenia": string }`
 - Error → mensaje exacto del CU: **"El usuario o la contraseña no son válidos"**.
 - Requisitos especiales: usuario siempre en mayúsculas (máx. 15 caracteres), contraseña máx. 20, contraseña enmascarada en el front.
 - Decidido: usuario normalizado a mayúsculas en el backend (`GestorAutenticacion.normalizarUsuario`); el mock LDAP y el seed pasaron a `CONSULTOR`. Si una BD ya existente tenía el usuario `consultor`, queda como fila huérfana y se puede borrar.
-- **(decidir)** El diagrama de clases y el E-R tienen `Usuario.id` y `tipoUsuario`; la entidad actual solo tiene `nombreUsuario`. Si se agregan, actualizar el diagrama o el código para que coincidan.
+- Decidido: se corrige el diagrama; `Usuario` se identifica por `nombreUsuario` (clave natural), sin `id` ni `tipoUsuario`. Hay un solo perfil de usuario del sistema (el consultor); el candidato no es un `Usuario`, ingresa con documento y clave de ingreso (CU026). Agregar esos atributos obligaría a migrar la tabla sin ganar nada.
+- La validación contra el LDAP pasa por `AdaptadorServicioAutenticacionLDAP` (patrón Adapter) sobre un `DirectorioLdap` simulado (`CONSULTOR` / `1234`).
 
 ### `POST /api/auth/candidato` — listo
 Body: `{ "tipoDocumento": string, "nroDocumento": string, "clave": string }`
@@ -68,7 +69,7 @@ Respuesta `200`: `{ "creados": n, "actualizados": n, "eliminados": n }`.
 Código de negocio en `GestorPreguntas`; la interfaz es `app/(consultor)/preguntas` (Next.js).
 
 ### `GET /api/preguntas?competencia=&factor=&nombre=`
-- Criterio "contiene", sin distinguir mayúsculas. Debe venir al menos un criterio; si no → `400` "Debe completarse al menos un criterio de búsqueda".
+- Criterio "contiene", sin distinguir mayúsculas. Los tres criterios son opcionales: sin ninguno devuelve todas las preguntas activas.
 - `200`: lista de `PreguntaDTO` (`id`, `nombre`, `enunciado`, `descripcion`, `idFactor`, `nombreFactor`, `nombreCompetencia`); lista vacía si no hay coincidencias.
 
 ### `DELETE /api/preguntas/{id}`
@@ -77,7 +78,43 @@ Código de negocio en `GestorPreguntas`; la interfaz es `app/(consultor)/pregunt
 - `404` si la pregunta no existe o ya estaba eliminada (`RecursoNoEncontradoException`).
 
 ### Front
-- `app/(consultor)/preguntas`: criterios, grilla con selección, diálogo de confirmación (`components/Dialogo.tsx`), cartel de éxito y refresco de la grilla. Los botones **Nuevo** (CU021) y **Modificar** (CU022) están deshabilitados hasta que esos CU existan (pendientes).
+- `app/(consultor)/preguntas`: criterios, grilla con selección, diálogo de confirmación (`components/Dialogo.tsx`), cartel de éxito y refresco de la grilla. Los botones **Nuevo** (CU021) y **Modificar** (CU022) siguen deshabilitados hasta que esos CU se integren en `develop`.
+
+## CU009 – Dar de alta puesto o función
+
+### `GET /api/puestos`
+- Lista los puestos activos (`eliminado = false`) como `PuestoDTO` (`id`, `codigo`, `nombrePuesto`, `descripcion`, `empresa`, `competencias[]` con `idCompetencia`, `nombreCompetencia`, `ponderacionRequerida`).
+
+### `POST /api/puestos`
+Body: `{ "codigo", "nombrePuesto", "descripcion", "empresa", "competencias": [ { "idCompetencia": number, "ponderacionRequerida": number } ] }`
+- Normaliza los textos a mayúsculas (`trim().toUpperCase()`). Código, nombre, descripción y empresa son obligatorios; hace falta al menos una competencia.
+- Cada competencia puede figurar una sola vez y su ponderación va de 0 a 10.
+- La empresa se identifica por razón social (sin distinguir mayúsculas); si no existe, se crea.
+- `201`: devuelve el `PuestoDTO` creado con su `id`.
+- `400`: omisiones, competencia sin seleccionar, repetida o ponderación fuera de rango (`ValidacionException`, todas las omisiones en `detalles`).
+- `404`: alguna competencia no existe o está eliminada (`RecursoNoEncontradoException`).
+- `409`: ya existe un puesto activo con ese código y/o ese nombre (`IllegalStateException`; el mensaje dice cuál).
+
+### Front
+- `app/(consultor)/puestos/nuevo`: formulario con grilla de competencias y ponderaciones, `Alerta` con omisiones y `Dialogo` final ("¿Desea cargar otro? SI / NO"). Habilitada en `lib/menu.ts`.
+
+## CU024 – Gestionar opciones de respuesta y CU029 – Dar de alta opción de respuesta
+
+Código de negocio en `GestorOpcionesRespuesta`; el alta usa `OpcionDeRespuestaBuilder` (patrón Builder).
+
+### `GET /api/opciones-respuesta?nombre=`
+- Lista las opciones activas ordenadas por nombre. Con `nombre` filtra por criterio "contiene", sin distinguir mayúsculas; sin `nombre` devuelve todas.
+- `200`: lista de `OpcionDeRespuestaDTO` (`id`, `nombre`, `descripcion`); vacía si no hay coincidencias.
+
+### `POST /api/opciones-respuesta`
+Body: `{ "nombre": string, "descripcion": string }`
+- Normaliza a mayúsculas; nombre y descripción son obligatorios.
+- `201`: devuelve la `OpcionDeRespuestaDTO` creada.
+- `400`: omisiones (`ValidacionException`).
+- `409`: ya existe una opción activa con ese nombre (`IllegalStateException`).
+
+### Front
+- `app/(consultor)/opciones-respuesta`: búsqueda por nombre, grilla y botón **Nuevo**; `app/(consultor)/opciones-respuesta/nueva`: alta con `Dialogo` final ("¿Desea cargar otra? SI / NO"). Habilitada en `lib/menu.ts` como CU024.
 
 ## CU013 – Dar de alta competencia
 

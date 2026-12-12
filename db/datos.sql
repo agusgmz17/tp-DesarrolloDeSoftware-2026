@@ -215,6 +215,11 @@ INSERT INTO cuestionario (id, id_evaluacion, nro_candidato, clave_ingreso, estad
 INSERT INTO cuestionario (id, id_evaluacion, nro_candidato, clave_ingreso, estado, puntaje_obtenido, cantidad_accesos, fecha_creacion, fecha_inicio, fecha_fin, fecha_cambio_estado) VALUES (13, 3, '015', 'Venc1234', 'ACTIVO', NULL, 0, NOW() - INTERVAL '360 hours', NULL, NULL, NOW() - INTERVAL '360 hours');
 INSERT INTO cuestionario (id, id_evaluacion, nro_candidato, clave_ingreso, estado, puntaje_obtenido, cantidad_accesos, fecha_creacion, fecha_inicio, fecha_fin, fecha_cambio_estado) VALUES (14, 4, '012', 'QaJr2026', 'ACTIVO', NULL, 0, NOW(), NULL, NULL, NOW());
 INSERT INTO cuestionario (id, id_evaluacion, nro_candidato, clave_ingreso, estado, puntaje_obtenido, cantidad_accesos, fecha_creacion, fecha_inicio, fecha_fin, fecha_cambio_estado) VALUES (15, 4, '008', 'SinC9988', 'SIN_CONTESTAR', NULL, 0, NOW() - INTERVAL '120 hours', NULL, NULL, NOW() - INTERVAL '120 hours');
+-- Cuestionario 5 (EN_PROCESO, candidato 004): bloque 1 contestado, bloque 2 pendiente (sirve para probar "retomar").
+INSERT INTO respuesta_cuestionario (id, numero_bloque, fecha_respuesta, id_cuestionario, id_pregunta, id_item_respuesta) VALUES (1, 1, NOW() - INTERVAL '3 hours', 5, 1, 1);
+INSERT INTO respuesta_cuestionario (id, numero_bloque, fecha_respuesta, id_cuestionario, id_pregunta, id_item_respuesta) VALUES (2, 1, NOW() - INTERVAL '3 hours', 5, 2, 4);
+INSERT INTO respuesta_cuestionario (id, numero_bloque, fecha_respuesta, id_cuestionario, id_pregunta, id_item_respuesta) VALUES (3, 2, NULL, 5, 7, NULL);
+INSERT INTO respuesta_cuestionario (id, numero_bloque, fecha_respuesta, id_cuestionario, id_pregunta, id_item_respuesta) VALUES (4, 2, NULL, 5, 8, NULL);
 
 -- Resultados por competencia de los cuestionarios completos
 INSERT INTO resultado_competencia (id, id_cuestionario, id_competencia, puntaje_obtenido) VALUES (1, 1, 1, 9.5);
@@ -250,6 +255,7 @@ SELECT setval(pg_get_serial_sequence('puesto', 'id'), (SELECT MAX(id) FROM puest
 SELECT setval(pg_get_serial_sequence('puesto_competencia', 'id'), (SELECT MAX(id) FROM puesto_competencia));
 SELECT setval(pg_get_serial_sequence('evaluacion', 'id'), (SELECT MAX(id) FROM evaluacion));
 SELECT setval(pg_get_serial_sequence('cuestionario', 'id'), (SELECT MAX(id) FROM cuestionario));
+SELECT setval(pg_get_serial_sequence('respuesta_cuestionario', 'id'), (SELECT MAX(id) FROM respuesta_cuestionario));
 SELECT setval(pg_get_serial_sequence('resultado_competencia', 'id'), (SELECT MAX(id) FROM resultado_competencia));
 
 COMMIT;

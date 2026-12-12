@@ -68,6 +68,17 @@ cd api
 El informe de cobertura (JaCoCo) queda en `api/target/site/jacoco/index.html`. Los gestores con más tests son `GestorEvaluacion`,
 `GestorCuestionarios` y `GestorOrdenMerito`.
 
+## Patrones de diseño
+
+| Patrón | Dónde | Para qué |
+|---|---|---|
+| **Builder** (creacional) | `servicios/OpcionDeRespuestaBuilder`, usado por `GestorOpcionesRespuesta.darAltaOpcion` (CU029) | Arma una opción de respuesta válida: normaliza a mayúsculas y valida los campos obligatorios antes de instanciar. |
+| **Strategy** (comportamiento) | `servicios/ParserImportacionCandidatos` y su implementación `ParserCsvCandidatos`, usados por `GestorCandidatos.importarCandidatos` (CU006) | El formato del archivo de candidatos es intercambiable: otro formato es otra estrategia, sin tocar el gestor. |
+| **Adapter** (estructural) | `servicios/AdaptadorServicioAutenticacionLDAP` adapta `DirectorioLdap` (DN y códigos de resultado LDAP) al contrato `ServicioAutenticacionLDAP` que usa `GestorAutenticacion` (CU001) | Si el directorio simulado (`DirectorioLdapSimulado`) se reemplaza por uno real, el gestor no cambia. |
+| **Singleton** (creacional) | Gestores, DAO y servicios son beans de Spring (`@Service`, `@Component`, repositorios) | El contenedor crea una única instancia de cada uno (alcance *singleton* por defecto) y la inyecta por constructor. |
+
+El acceso a datos se hace con el patrón **DAO** que pide el enunciado (interfaces en `dao/`, implementadas por Spring Data JPA); se cuenta como requisito de arquitectura, no como uno de los cuatro patrones anteriores.
+
 ## Endpoints (API REST)
 
 La API usa **sesión por cookie**. Todo `/api/**` exige un consultor autenticado salvo `/api/auth/**` y `/api/salud`;
@@ -82,11 +93,15 @@ un endpoint puede cambiarlo con `@RequiereRol`. Los errores siempre tienen el fo
 | POST | `/api/auth/consultor` | 001 | Login del consultor (LDAP) | listo |
 | POST | `/api/auth/candidato` | 001 | Login del candidato (documento + clave) | listo |
 | POST | `/api/candidatos/importar` | 006 | Importa candidatos desde un CSV (multipart, parte `archivo`) | listo |
+| GET | `/api/puestos` | 009 | Lista los puestos activos con sus competencias | listo |
+| POST | `/api/puestos` | 009 | Alta de puesto con competencias y ponderaciones (crea la empresa si no existe) | listo |
+| GET | `/api/opciones-respuesta?nombre=` | 024 | Busca opciones de respuesta ("contiene"; sin nombre devuelve todas) | listo |
+| POST | `/api/opciones-respuesta` | 029 | Alta de opción de respuesta | listo |
 | GET | `/api/competencias` | 013 | Lista competencias activas | listo |
 | POST | `/api/competencias` | 013 | Alta de competencia | listo |
 | GET | `/api/factores?idCompetencia=` | 017 | Lista factores activos | listo |
 | POST | `/api/factores` | 017 | Alta de factor | listo |
-| GET | `/api/preguntas?competencia=&factor=&nombre=` | 020 | Busca preguntas ("contiene"; al menos un criterio) | listo |
+| GET | `/api/preguntas?competencia=&factor=&nombre=` | 020 | Busca preguntas ("contiene"; sin criterios devuelve todas las activas) | listo |
 | DELETE | `/api/preguntas/{id}` | 023 | Baja lógica de una pregunta (con auditoría) | listo |
 | GET | `/api/candidatos?apellido=&nombre=&nroCandidato=` | 025 | Busca candidatos para evaluar | listo |
 | POST | `/api/evaluaciones/validar-candidatos` | 025 | Valida los candidatos elegidos (409 si tienen cuestionario activo o en proceso) | listo |
@@ -103,8 +118,8 @@ un endpoint puede cambiarlo con `@RequiereRol`. Los errores siempre tienen el fo
 | GET | `/api/orden-merito/puestos/{id}/evaluaciones` | 028 | Evaluaciones del puesto | listo |
 | POST | `/api/orden-merito/puestos/{id}` | 028 | Emite el orden de mérito (lista vacía = todas las evaluaciones) | listo |
 
-Casos de uso del enunciado **todavía sin implementar**: CU009 (alta de puesto), CU021 (alta de pregunta), CU022 (modificar pregunta),
-CU024 (gestionar opciones de respuesta) y CU029 (alta de opción de respuesta).
+Casos de uso **todavía no integrados en `develop`**: CU021 (alta de pregunta) y CU022 (modificar pregunta), en desarrollo por el equipo.
+Hasta entonces los botones *Nuevo* y *Modificar* de la pantalla de preguntas están deshabilitados.
 
 Ejemplos (el usuario de prueba es `CONSULTOR` / `1234`; los datos salen de `db/datos.sql`):
 
@@ -116,6 +131,16 @@ curl -i -b cookies.txt http://localhost:8080/api/auth/sesion
 
 # CU006 – importar candidatos
 curl -b cookies.txt -F "archivo=@db/candidatos-ejemplo.csv" http://localhost:8080/api/candidatos/importar
+
+# CU009 – alta de puesto (las competencias salen de GET /api/competencias) / listado
+curl -b cookies.txt -X POST http://localhost:8080/api/puestos -H "Content-Type: application/json" \
+  -d '{"codigo":"C900","nombrePuesto":"Analista Funcional","descripcion":"Relevamiento y especificación","empresa":"TechSolutions S.A.","competencias":[{"idCompetencia":1,"ponderacionRequerida":8}]}'
+curl -b cookies.txt http://localhost:8080/api/puestos
+
+# CU024 – buscar opciones de respuesta / CU029 – alta
+curl -b cookies.txt "http://localhost:8080/api/opciones-respuesta?nombre=de"
+curl -b cookies.txt -X POST http://localhost:8080/api/opciones-respuesta -H "Content-Type: application/json" \
+  -d '{"nombre":"Frecuencia","descripcion":"Nunca, a veces, siempre"}'
 
 # CU020 – buscar preguntas / CU023 – dar de baja
 curl -b cookies.txt "http://localhost:8080/api/preguntas?competencia=equipo"

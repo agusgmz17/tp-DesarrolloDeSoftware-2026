@@ -151,11 +151,17 @@ public class GestorCuestionarios {
             // La evaluación se bloquea para que dos candidatos que empiezan a la vez no sorteen modelos distintos.
             Long idEvaluacion = c.getEvaluacion().getId();
             evaluacionDAO.buscarParaActualizar(idEvaluacion);
-            Optional<Long> conModelo = respuestaCuestionarioDAO.buscarCuestionarioConModelo(idEvaluacion, idCuestionario);
-            if (conModelo.isPresent()) {
-                copiarModelo(c, respuestaCuestionarioDAO.findByCuestionarioIdOrderByNumeroBloqueAscIdAsc(conModelo.get()));
-            } else {
-                sortearModelo(c);
+            // Si el mismo candidato disparó dos pedidos a la vez, el otro pudo generar las preguntas mientras
+            // este esperaba el bloqueo: se vuelve a consultar ya dentro de la sección protegida.
+            boolean yaGeneradas = !respuestaCuestionarioDAO
+                    .findByCuestionarioIdOrderByNumeroBloqueAscIdAsc(idCuestionario).isEmpty();
+            if (!yaGeneradas) {
+                Optional<Long> conModelo = respuestaCuestionarioDAO.buscarCuestionarioConModelo(idEvaluacion, idCuestionario);
+                if (conModelo.isPresent()) {
+                    copiarModelo(c, respuestaCuestionarioDAO.findByCuestionarioIdOrderByNumeroBloqueAscIdAsc(conModelo.get()));
+                } else {
+                    sortearModelo(c);
+                }
             }
         }
 

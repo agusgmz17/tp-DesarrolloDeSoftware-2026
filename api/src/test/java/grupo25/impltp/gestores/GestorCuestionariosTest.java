@@ -466,6 +466,24 @@ class GestorCuestionariosTest {
     }
 
     @Test
+    void siElMismoCandidatoYaGeneroSusPreguntasMientrasEsperabaElBloqueoNoLasDuplica() {
+        Cuestionario c = cuestionario(TipoEstado.ACTIVO);
+        c.getEvaluacion().setId(5L);
+        when(cuestionarioDAO.findById(ID_CUESTIONARIO)).thenReturn(Optional.of(c));
+        // primera consulta (antes del bloqueo): vacía; segunda (con el bloqueo tomado): el otro pedido ya las generó
+        when(respuestaCuestionarioDAO.findByCuestionarioIdOrderByNumeroBloqueAscIdAsc(ID_CUESTIONARIO))
+                .thenReturn(List.of(), List.of(respuesta(c, pregunta(1, "P1", null), 1)));
+
+        gestor.iniciarCuestionario(ID_CUESTIONARIO);
+
+        verify(evaluacionDAO).buscarParaActualizar(5L);
+        verify(respuestaCuestionarioDAO, never()).buscarCuestionarioConModelo(any(), any());
+        verify(respuestaCuestionarioDAO, never()).save(any());
+        verify(puestoCompetenciaDAO, never()).findByPuestoId(any());
+        assertEquals(TipoEstado.EN_PROCESO, c.getEstado());
+    }
+
+    @Test
     void sinPreguntasSuficientesNoSePuedeIniciar() {
         Cuestionario c = cuestionario(TipoEstado.ACTIVO);
         c.getEvaluacion().setId(5L);

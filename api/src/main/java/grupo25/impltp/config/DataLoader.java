@@ -6,7 +6,9 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Comparator;
 import java.util.Date;
+import java.util.List;
 
 @Component
 public class DataLoader implements CommandLineRunner {
@@ -23,6 +25,7 @@ public class DataLoader implements CommandLineRunner {
     private final EvaluacionDAO evaluacionDAO;
     private final CuestionarioDAO cuestionarioDAO;
     private final ResultadoCompetenciaDAO resultadoCompetenciaDAO;
+    private final RespuestaCuestionarioDAO respuestaCuestionarioDAO;
     private final UsuarioDAO usuarioDAO;
 
     public DataLoader(EmpresaDAO empresaDAO,
@@ -37,6 +40,7 @@ public class DataLoader implements CommandLineRunner {
                       EvaluacionDAO evaluacionDAO,
                       CuestionarioDAO cuestionarioDAO,
                       ResultadoCompetenciaDAO resultadoCompetenciaDAO,
+                      RespuestaCuestionarioDAO respuestaCuestionarioDAO,
                       UsuarioDAO usuarioDAO) {
         this.empresaDAO = empresaDAO;
         this.competenciaDAO = competenciaDAO;
@@ -50,6 +54,7 @@ public class DataLoader implements CommandLineRunner {
         this.evaluacionDAO = evaluacionDAO;
         this.cuestionarioDAO = cuestionarioDAO;
         this.resultadoCompetenciaDAO = resultadoCompetenciaDAO;
+        this.respuestaCuestionarioDAO = respuestaCuestionarioDAO;
         this.usuarioDAO = usuarioDAO;
     }
 
@@ -334,7 +339,14 @@ public class DataLoader implements CommandLineRunner {
         crearCuestionario(eval1, c8, "IncGom99", TipoEstado.INCOMPLETO, null, 5, haceHoras(72), haceHoras(50), null);
 
         // c4: EN_PROCESO (bloquea en CU025)
-        crearCuestionario(eval1, c4, "XyZ98765", TipoEstado.EN_PROCESO, null, 2, haceHoras(10), haceHoras(4), null);
+        // Ya contestó el bloque 1 (Gestión del tiempo); le queda el bloque 2 (Comunicación): sirve para probar "retomar".
+        Cuestionario q4 = crearCuestionario(eval1, c4, "XyZ98765", TipoEstado.EN_PROCESO, null, 2, haceHoras(10), haceHoras(4), null);
+        List<Pregunta> deTiempo = preguntasDelFactor(facTiempo);
+        List<Pregunta> deComunicacion = preguntasDelFactor(facComunicacion);
+        crearFilaDeBloque(q4, deTiempo.get(0), 1, true);
+        crearFilaDeBloque(q4, deTiempo.get(1), 1, true);
+        crearFilaDeBloque(q4, deComunicacion.get(0), 2, false);
+        crearFilaDeBloque(q4, deComunicacion.get(1), 2, false);
 
         // c5: ACTIVO vigente (listo para CU026 o bloqueo en CU025)
         crearCuestionario(eval1, c5, "kVjawIss", TipoEstado.ACTIVO, null, 0, new Date(), null, null);
@@ -523,6 +535,25 @@ public class DataLoader implements CommandLineRunner {
         q.setPuntajeObtenido(puntaje);
         q.setEstado(estado);
         return cuestionarioDAO.save(q);
+    }
+
+    private List<Pregunta> preguntasDelFactor(Factor factor) {
+        return preguntasDAO.findByFactorIdAndEliminadoFalse(factor.getId()).stream()
+                .sorted(Comparator.comparing(Pregunta::getId))
+                .toList();
+    }
+
+    /** Fila del modelo de un cuestionario; si está contestada elige la primera opción de la pregunta. */
+    private void crearFilaDeBloque(Cuestionario q, Pregunta pregunta, int numeroBloque, boolean contestada) {
+        RespuestaCuestionario fila = new RespuestaCuestionario();
+        fila.setCuestionario(q);
+        fila.setPregunta(pregunta);
+        fila.setNumeroBloque(numeroBloque);
+        if (contestada) {
+            fila.setItemSeleccionado(itemsRespuestaDAO.findByPreguntaIdOrderByOrdenAsc(pregunta.getId()).get(0));
+            fila.setFechaRespuesta(haceHoras(3));
+        }
+        respuestaCuestionarioDAO.save(fila);
     }
 
     private void crearResultado(Cuestionario q, Competencia comp, double puntaje) {
