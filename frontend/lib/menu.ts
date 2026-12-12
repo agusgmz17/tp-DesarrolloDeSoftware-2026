@@ -12,17 +12,17 @@ export type OpcionMenu = {
 
 export const OPCIONES_MENU: OpcionMenu[] = [
   {
-    cu: "CU020",
-    titulo: "Preguntas",
-    descripcion: "Buscar preguntas por competencia, factor o nombre, y darlas de baja.",
-    href: "/preguntas",
-    disponible: true,
-  },
-  {
     cu: "CU006",
     titulo: "Importar candidatos",
     descripcion: "Cargar o actualizar candidatos desde el archivo CSV del sistema de gestión de candidatos y CV.",
     href: "/candidatos/importar",
+    disponible: true,
+  },
+  {
+    cu: "CU009",
+    titulo: "Alta de puesto",
+    descripcion: "Registrar un nuevo puesto o función con sus competencias y ponderaciones.",
+    href: "/puestos/nuevo",
     disponible: true,
   },
   {
@@ -40,10 +40,10 @@ export const OPCIONES_MENU: OpcionMenu[] = [
     disponible: true,
   },
   {
-    cu: "CU028",
-    titulo: "Orden de mérito",
-    descripcion: "Emitir, para un puesto, el orden de mérito de los candidatos evaluados.",
-    href: "/orden-merito",
+    cu: "CU020",
+    titulo: "Preguntas",
+    descripcion: "Buscar preguntas por competencia, factor o nombre, y darlas de baja.",
+    href: "/preguntas",
     disponible: true,
   },
   {
@@ -51,6 +51,13 @@ export const OPCIONES_MENU: OpcionMenu[] = [
     titulo: "Evaluar candidatos",
     descripcion: "Elegir candidatos y un puesto, generar las claves de ingreso y exportarlas a Excel.",
     href: "/evaluaciones",
+    disponible: true,
+  },
+  {
+    cu: "CU028",
+    titulo: "Orden de mérito",
+    descripcion: "Emitir, para un puesto, el orden de mérito de los candidatos evaluados.",
+    href: "/orden-merito",
     disponible: true,
   },
 ];
