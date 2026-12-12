@@ -23,9 +23,9 @@ import {
 
 const FILTROS_VACIOS: FiltrosCandidato = { apellido: "", nombre: "", nroCandidato: "" };
 const CLASE_CAMPO =
-  "w-full rounded-full border border-slate-300 bg-white px-4 py-2.5 outline-none focus:border-brand focus:ring-2 focus:ring-brand/20";
+    "w-full rounded-full border border-slate-300 bg-white px-4 py-2.5 outline-none focus:border-brand focus:ring-2 focus:ring-brand/20";
 const CLASE_BOTON =
-  "rounded-full px-5 py-2.5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50";
+    "rounded-full px-5 py-2.5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50";
 const BOTON_SECUNDARIO = `${CLASE_BOTON} border border-slate-400 bg-slate-100 hover:bg-slate-200`;
 const BOTON_PRIMARIO = `${CLASE_BOTON} bg-brand-dark text-white hover:bg-indigo-900`;
 
@@ -68,6 +68,11 @@ export default function EvaluarCandidatos() {
   }
 
   function cancelar() {
+    setNoEvaluable(null);
+    setIdPuesto(null);
+    setCompetencias(null);
+    setError(null);
+    setPaso("candidatos");
     router.push("/menu");
   }
 
@@ -132,6 +137,7 @@ export default function EvaluarCandidatos() {
   async function elegirPuesto(valor: string) {
     setError(null);
     setCompetencias(null);
+    setNoEvaluable(null);
     if (!valor) {
       setIdPuesto(null);
       return;
@@ -202,176 +208,188 @@ export default function EvaluarCandidatos() {
 
   const puestoElegido = puestos.find((p) => p.id === idPuesto);
   const alerta = error && (
-    <div className="mb-4">
-      <Alerta tipo="error" detalles={error.detalles}>
-        {error.mensaje}
-      </Alerta>
-    </div>
+      <div className="mb-4">
+        <Alerta tipo="error" detalles={error.detalles}>
+          {error.mensaje}
+        </Alerta>
+      </div>
   );
 
   return (
-    <div>
-      <h1 className="mb-6 text-2xl font-medium">Evaluar candidatos</h1>
+      <div>
+        <h1 className="mb-6 text-2xl font-medium">Evaluar candidatos</h1>
 
-      {paso === "candidatos" && (
-        <>
-          <form onSubmit={(e) => void buscar(e)} noValidate className="mb-6 rounded-2xl border border-slate-300 bg-white p-5 shadow-sm">
-            <div className="grid gap-4 sm:grid-cols-3">
-              {(
-                [
-                  ["apellido", "Apellido"],
-                  ["nombre", "Nombre"],
-                  ["nroCandidato", "Número de candidato"],
-                ] as const
-              ).map(([campo, etiqueta]) => (
-                <div key={campo}>
-                  <label htmlFor={campo} className="mb-1.5 block text-sm font-semibold">{etiqueta}</label>
-                  <input id={campo} type="text" autoComplete="off" value={filtros[campo]}
-                    onChange={(e) => setFiltros({ ...filtros, [campo]: e.target.value })} className={CLASE_CAMPO} />
-                </div>
-              ))}
-            </div>
-            <div className="mt-5 flex justify-end">
-              <button type="submit" disabled={cargando} className={BOTON_PRIMARIO}>🔍 Buscar</button>
-            </div>
-          </form>
-
-          {alerta}
-          {cargando && <Cargando texto="Procesando…" />}
-
-          {resultados && (
-            <TablaCandidatos
-              titulo="Candidatos encontrados"
-              candidatos={resultados.filter((c) => !nrosAEvaluar.includes(c.nroCandidato))}
-              marcados={marcadosBusqueda}
-              onAlternar={(nro) => setMarcadosBusqueda(alternar(marcadosBusqueda, nro))}
-              vacio="No se encontraron candidatos con esos criterios."
-            />
-          )}
-          <div className="my-4 flex justify-center">
-            <button type="button" onClick={agregar} className={BOTON_SECUNDARIO}>⬇ Agregar</button>
-          </div>
-
-          <TablaCandidatos
-            titulo="Candidatos a evaluar"
-            candidatos={aEvaluar}
-            marcados={marcadosEvaluar}
-            onAlternar={(nro) => setMarcadosEvaluar(alternar(marcadosEvaluar, nro))}
-            vacio="Todavía no agregó candidatos."
-          />
-          <div className="mt-4 flex flex-wrap justify-end gap-3">
-            <button type="button" onClick={cancelar} className={BOTON_SECUNDARIO}>Cancelar</button>
-            <button type="button" onClick={quitar} disabled={marcadosEvaluar.size === 0} className={BOTON_SECUNDARIO}>⬆ Quitar</button>
-            <button type="button" onClick={() => void siguienteCandidatos()} disabled={cargando} className={BOTON_PRIMARIO}>Siguiente</button>
-          </div>
-        </>
-      )}
-
-      {paso === "puesto" && (
-        <>
-          <div className="mb-6 rounded-2xl border border-slate-300 bg-white p-5 shadow-sm">
-            <label htmlFor="puesto" className="mb-1.5 block text-sm font-semibold">Función o puesto</label>
-            <select id="puesto" value={idPuesto ?? ""} onChange={(e) => void elegirPuesto(e.target.value)} className={CLASE_CAMPO}>
-              <option value="">Seleccione una función o puesto</option>
-              {puestos.map((p) => (
-                <option key={p.id} value={p.id}>{p.nombrePuesto} – {p.empresa}</option>
-              ))}
-            </select>
-            {puestoElegido && (
-              <p className="mt-3 text-sm text-slate-600">
-                Función: <strong>{puestoElegido.nombrePuesto}</strong> · Empresa: <strong>{puestoElegido.empresa}</strong>
-              </p>
-            )}
-          </div>
-
-          {alerta}
-          {cargando && <Cargando texto="Procesando…" />}
-
-          {competencias && (
-            <section aria-label="Competencias del puesto" className="mb-6 overflow-x-auto rounded-2xl border border-slate-300 bg-white shadow-sm">
-              <table className="w-full text-left text-sm">
-                <thead className="bg-slate-100">
-                  <tr>
-                    <th scope="col" className="px-4 py-3">Competencia</th>
-                    <th scope="col" className="px-4 py-3">Ponderación requerida</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {competencias.map((c) => (
-                    <tr key={c.idCompetencia} className="border-t border-slate-200">
-                      <td className="px-4 py-3">{c.nombreCompetencia}</td>
-                      <td className="px-4 py-3">{c.ponderacionRequerida ?? "—"}</td>
-                    </tr>
+        {paso === "candidatos" && (
+            <>
+              <form onSubmit={(e) => void buscar(e)} noValidate className="mb-6 rounded-2xl border border-slate-300 bg-white p-5 shadow-sm">
+                <div className="grid gap-4 sm:grid-cols-3">
+                  {(
+                      [
+                        ["apellido", "Apellido"],
+                        ["nombre", "Nombre"],
+                        ["nroCandidato", "Número de candidato"],
+                      ] as const
+                  ).map(([campo, etiqueta]) => (
+                      <div key={campo}>
+                        <label htmlFor={campo} className="mb-1.5 block text-sm font-semibold">{etiqueta}</label>
+                        <input id={campo} type="text" autoComplete="off" value={filtros[campo]}
+                               onChange={(e) => setFiltros({ ...filtros, [campo]: e.target.value })} className={CLASE_CAMPO} />
+                      </div>
                   ))}
-                </tbody>
-              </table>
-            </section>
-          )}
+                </div>
+                <div className="mt-5 flex justify-end">
+                  <button type="submit" disabled={cargando} className={BOTON_PRIMARIO}>🔍 Buscar</button>
+                </div>
+              </form>
 
-          <div className="flex flex-wrap justify-end gap-3">
-            <button type="button" onClick={() => { setError(null); setPaso("candidatos"); }} className={BOTON_SECUNDARIO}>Atrás</button>
-            <button type="button" onClick={() => void siguientePuesto()} disabled={cargando} className={BOTON_PRIMARIO}>Siguiente</button>
-          </div>
+              {alerta}
+              {cargando && <Cargando texto="Procesando…" />}
 
-          {/* 9.A: competencias que no pueden evaluarse → el CU termina */}
-          <Dialogo abierto={noEvaluable !== null} onCerrar={cancelar} mensaje={noEvaluable}>
-            <button type="button" onClick={cancelar} className={BOTON_PRIMARIO}>ACEPTAR</button>
-          </Dialogo>
-        </>
-      )}
+              {resultados && (
+                  <TablaCandidatos
+                      titulo="Candidatos encontrados"
+                      candidatos={resultados.filter((c) => !nrosAEvaluar.includes(c.nroCandidato))}
+                      marcados={marcadosBusqueda}
+                      onAlternar={(nro) => setMarcadosBusqueda(alternar(marcadosBusqueda, nro))}
+                      vacio="No se encontraron candidatos con esos criterios."
+                  />
+              )}
+              <div className="my-4 flex justify-center">
+                <button type="button" onClick={agregar} className={BOTON_SECUNDARIO}>⬇ Agregar</button>
+              </div>
 
-      {paso === "claves" && (
-        <>
-          {alerta}
-          {cargando && <Cargando texto="Guardando…" />}
-          <p className="mb-3 text-sm text-slate-600">
-            Función: <strong>{puestoElegido?.nombrePuesto}</strong> · Empresa: <strong>{puestoElegido?.empresa}</strong>
-          </p>
-          <section aria-label="Candidatos con claves" className="overflow-x-auto rounded-2xl border border-slate-300 bg-white shadow-sm">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-slate-100">
-                <tr>
-                  <th scope="col" className="px-4 py-3">Apellido</th>
-                  <th scope="col" className="px-4 py-3">Nombre</th>
-                  <th scope="col" className="px-4 py-3">Tipo documento</th>
-                  <th scope="col" className="px-4 py-3">Nro. documento</th>
-                  <th scope="col" className="px-4 py-3">Clave de ingreso</th>
-                </tr>
-              </thead>
-              <tbody>
-                {claves.map((c) => (
-                  <tr key={c.nroCandidato} className="border-t border-slate-200">
-                    <td className="px-4 py-3">{c.apellido}</td>
-                    <td className="px-4 py-3">{c.nombre}</td>
-                    <td className="px-4 py-3">{c.tipoDocumento}</td>
-                    <td className="px-4 py-3">{c.nroDocumento}</td>
-                    <td className="px-4 py-3 font-mono tracking-wider">{c.claveIngreso}</td>
+              <TablaCandidatos
+                  titulo="Candidatos a evaluar"
+                  candidatos={aEvaluar}
+                  marcados={marcadosEvaluar}
+                  onAlternar={(nro) => setMarcadosEvaluar(alternar(marcadosEvaluar, nro))}
+                  vacio="Todavía no agregó candidatos."
+              />
+              <div className="mt-4 flex flex-wrap justify-end gap-3">
+                <button type="button" onClick={cancelar} className={BOTON_SECUNDARIO}>Cancelar</button>
+                <button type="button" onClick={quitar} disabled={marcadosEvaluar.size === 0} className={BOTON_SECUNDARIO}>⬆ Quitar</button>
+                <button type="button" onClick={() => void siguienteCandidatos()} disabled={cargando} className={BOTON_PRIMARIO}>Siguiente</button>
+              </div>
+            </>
+        )}
+
+        {paso === "puesto" && (
+            <>
+              <div className="mb-6 rounded-2xl border border-slate-300 bg-white p-5 shadow-sm">
+                <label htmlFor="puesto" className="mb-1.5 block text-sm font-semibold">Función o puesto</label>
+                <select id="puesto" value={idPuesto ?? ""} onChange={(e) => void elegirPuesto(e.target.value)} className={CLASE_CAMPO}>
+                  <option value="">Seleccione una función o puesto</option>
+                  {puestos.map((p) => (
+                      <option key={p.id} value={p.id}>{p.nombrePuesto} – {p.empresa}</option>
+                  ))}
+                </select>
+                {puestoElegido && (
+                    <p className="mt-3 text-sm text-slate-600">
+                      Función: <strong>{puestoElegido.nombrePuesto}</strong> · Empresa: <strong>{puestoElegido.empresa}</strong>
+                    </p>
+                )}
+              </div>
+
+              {alerta}
+              {cargando && <Cargando texto="Procesando…" />}
+
+              {competencias && (
+                  <section aria-label="Competencias del puesto" className="mb-6 overflow-x-auto rounded-2xl border border-slate-300 bg-white shadow-sm">
+                    <table className="w-full text-left text-sm">
+                      <thead className="bg-slate-100">
+                      <tr>
+                        <th scope="col" className="px-4 py-3">Competencia</th>
+                        <th scope="col" className="px-4 py-3">Ponderación requerida</th>
+                      </tr>
+                      </thead>
+                      <tbody>
+                      {competencias.map((c) => (
+                          <tr key={c.idCompetencia} className="border-t border-slate-200">
+                            <td className="px-4 py-3">{c.nombreCompetencia}</td>
+                            <td className="px-4 py-3">{c.ponderacionRequerida ?? "—"}</td>
+                          </tr>
+                      ))}
+                      </tbody>
+                    </table>
+                  </section>
+              )}
+
+              <div className="flex flex-wrap justify-end gap-3">
+                <button
+                    type="button"
+                    onClick={() => {
+                      setError(null);
+                      setNoEvaluable(null);
+                      setIdPuesto(null);
+                      setCompetencias(null);
+                      setPaso("candidatos");
+                    }}
+                    className={BOTON_SECUNDARIO}
+                >
+                  Atrás
+                </button>
+                <button type="button" onClick={() => void siguientePuesto()} disabled={cargando} className={BOTON_PRIMARIO}>Siguiente</button>
+              </div>
+
+              {/* 9.A: competencias que no pueden evaluarse → el CU termina */}
+              <Dialogo abierto={noEvaluable !== null} onCerrar={cancelar} mensaje={noEvaluable}>
+                <button type="button" onClick={cancelar} className={BOTON_PRIMARIO}>ACEPTAR</button>
+              </Dialogo>
+            </>
+        )}
+
+        {paso === "claves" && (
+            <>
+              {alerta}
+              {cargando && <Cargando texto="Guardando…" />}
+              <p className="mb-3 text-sm text-slate-600">
+                Función: <strong>{puestoElegido?.nombrePuesto}</strong> · Empresa: <strong>{puestoElegido?.empresa}</strong>
+              </p>
+              <section aria-label="Candidatos con claves" className="overflow-x-auto rounded-2xl border border-slate-300 bg-white shadow-sm">
+                <table className="w-full text-left text-sm">
+                  <thead className="bg-slate-100">
+                  <tr>
+                    <th scope="col" className="px-4 py-3">Apellido</th>
+                    <th scope="col" className="px-4 py-3">Nombre</th>
+                    <th scope="col" className="px-4 py-3">Tipo documento</th>
+                    <th scope="col" className="px-4 py-3">Nro. documento</th>
+                    <th scope="col" className="px-4 py-3">Clave de ingreso</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </section>
-          <div className="mt-4 flex flex-wrap justify-end gap-3">
-            <button type="button" onClick={cancelar} disabled={cargando || idEvaluacion !== null} className={BOTON_SECUNDARIO}>Cancelar</button>
-            <button type="button" onClick={() => void finalizar()} disabled={cargando || idEvaluacion !== null} className={BOTON_PRIMARIO}>Finalizar</button>
-          </div>
+                  </thead>
+                  <tbody>
+                  {claves.map((c) => (
+                      <tr key={c.nroCandidato} className="border-t border-slate-200">
+                        <td className="px-4 py-3">{c.apellido}</td>
+                        <td className="px-4 py-3">{c.nombre}</td>
+                        <td className="px-4 py-3">{c.tipoDocumento}</td>
+                        <td className="px-4 py-3">{c.nroDocumento}</td>
+                        <td className="px-4 py-3 font-mono tracking-wider">{c.claveIngreso}</td>
+                      </tr>
+                  ))}
+                  </tbody>
+                </table>
+              </section>
+              <div className="mt-4 flex flex-wrap justify-end gap-3">
+                <button type="button" onClick={cancelar} disabled={cargando || idEvaluacion !== null} className={BOTON_SECUNDARIO}>Cancelar</button>
+                <button type="button" onClick={() => void finalizar()} disabled={cargando || idEvaluacion !== null} className={BOTON_PRIMARIO}>Finalizar</button>
+              </div>
 
-          {/* Paso 13: la evaluación ya se guardó; se pregunta por el Excel */}
-          <Dialogo abierto={idEvaluacion !== null} onCerrar={() => undefined}
-            mensaje="La evaluación se guardó correctamente. ¿Desea exportar la lista de candidatos con sus claves a un archivo Excel?">
-            {error && <p role="alert" className="w-full text-sm text-red-700">{error.mensaje}</p>}
-            <button type="button" onClick={cancelar} disabled={exportando} className={BOTON_SECUNDARIO}>NO</button>
-            <button type="button" onClick={() => void exportar()} disabled={exportando} className={BOTON_PRIMARIO}>SÍ</button>
-          </Dialogo>
-        </>
-      )}
-    </div>
+              {/* Paso 13: la evaluación ya se guardó; se pregunta por el Excel */}
+              <Dialogo abierto={idEvaluacion !== null} onCerrar={() => undefined}
+                       mensaje="La evaluación se guardó correctamente. ¿Desea exportar la lista de candidatos con sus claves a un archivo Excel?">
+                {error && <p role="alert" className="w-full text-sm text-red-700">{error.mensaje}</p>}
+                <button type="button" onClick={cancelar} disabled={exportando} className={BOTON_SECUNDARIO}>NO</button>
+                <button type="button" onClick={() => void exportar()} disabled={exportando} className={BOTON_PRIMARIO}>SÍ</button>
+              </Dialogo>
+            </>
+        )}
+      </div>
   );
 }
 
 function TablaCandidatos({
-  titulo, candidatos, marcados, onAlternar, vacio,
-}: {
+                           titulo, candidatos, marcados, onAlternar, vacio,
+                         }: {
   titulo: string;
   candidatos: CandidatoBusqueda[];
   marcados: Set<string>;
@@ -379,11 +397,11 @@ function TablaCandidatos({
   vacio: string;
 }) {
   return (
-    <section aria-label={titulo}>
-      <h2 className="mb-2 text-lg font-semibold">{titulo}</h2>
-      <div className="max-h-72 overflow-auto rounded-2xl border border-slate-300 bg-white shadow-sm">
-        <table className="w-full text-left text-sm">
-          <thead className="sticky top-0 bg-slate-100">
+      <section aria-label={titulo}>
+        <h2 className="mb-2 text-lg font-semibold">{titulo}</h2>
+        <div className="max-h-72 overflow-auto rounded-2xl border border-slate-300 bg-white shadow-sm">
+          <table className="w-full text-left text-sm">
+            <thead className="sticky top-0 bg-slate-100">
             <tr>
               <th scope="col" className="w-20 px-4 py-3">Elegir</th>
               <th scope="col" className="px-4 py-3">N°</th>
@@ -391,26 +409,26 @@ function TablaCandidatos({
               <th scope="col" className="px-4 py-3">Nombre</th>
               <th scope="col" className="px-4 py-3">Documento</th>
             </tr>
-          </thead>
-          <tbody>
+            </thead>
+            <tbody>
             {candidatos.length === 0 && (
-              <tr><td colSpan={5} className="px-4 py-5 text-center text-slate-500">{vacio}</td></tr>
+                <tr><td colSpan={5} className="px-4 py-5 text-center text-slate-500">{vacio}</td></tr>
             )}
             {candidatos.map((c) => (
-              <tr key={c.nroCandidato} className="border-t border-slate-200">
-                <td className="px-4 py-2.5">
-                  <input type="checkbox" aria-label={`Elegir a ${c.apellido} ${c.nombre}`}
-                    checked={marcados.has(c.nroCandidato)} onChange={() => onAlternar(c.nroCandidato)} />
-                </td>
-                <td className="px-4 py-2.5">{c.nroCandidato}</td>
-                <td className="px-4 py-2.5">{c.apellido}</td>
-                <td className="px-4 py-2.5">{c.nombre}</td>
-                <td className="px-4 py-2.5">{c.tipoDocumento} {c.nroDocumento}</td>
-              </tr>
+                <tr key={c.nroCandidato} className="border-t border-slate-200">
+                  <td className="px-4 py-2.5">
+                    <input type="checkbox" aria-label={`Elegir a ${c.apellido} ${c.nombre}`}
+                           checked={marcados.has(c.nroCandidato)} onChange={() => onAlternar(c.nroCandidato)} />
+                  </td>
+                  <td className="px-4 py-2.5">{c.nroCandidato}</td>
+                  <td className="px-4 py-2.5">{c.apellido}</td>
+                  <td className="px-4 py-2.5">{c.nombre}</td>
+                  <td className="px-4 py-2.5">{c.tipoDocumento} {c.nroDocumento}</td>
+                </tr>
             ))}
-          </tbody>
-        </table>
-      </div>
-    </section>
+            </tbody>
+          </table>
+        </div>
+      </section>
   );
 }

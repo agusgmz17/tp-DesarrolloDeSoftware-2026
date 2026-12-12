@@ -61,10 +61,7 @@ export default function GestionarPreguntas() {
       factor: criterios.factor.trim(),
       nombre: criterios.nombre.trim(),
     };
-    if (!limpios.competencia && !limpios.factor && !limpios.nombre) {
-      setError({ mensaje: "Debe completarse al menos un criterio de búsqueda", detalles: [] });
-      return;
-    }
+
     void ejecutarBusqueda(limpios);
   }
 
@@ -150,17 +147,17 @@ export default function GestionarPreguntas() {
       {cargando && <Cargando texto="Procesando…" />}
 
       {!cargando && resultados && (
-        <section aria-label="Resultados de la búsqueda">
-          <div className="overflow-x-auto rounded-2xl border border-slate-300 bg-white shadow-sm">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-slate-100">
+          <section aria-label="Resultados de la búsqueda">
+            <div className="max-h-96 overflow-auto rounded-2xl border border-slate-300 bg-white shadow-sm">
+              <table className="w-full text-left text-sm">
+                <thead className="sticky top-0 z-10 bg-slate-100">
                 <tr>
                   <th scope="col" className="w-24 px-4 py-3">Seleccionar</th>
                   <th scope="col" className="px-4 py-3">Competencia</th>
                   <th scope="col" className="px-4 py-3">Factor</th>
                   <th scope="col" className="px-4 py-3">Pregunta</th>
                 </tr>
-              </thead>
+                </thead>
               <tbody>
                 {resultados.length === 0 && (
                   <tr>

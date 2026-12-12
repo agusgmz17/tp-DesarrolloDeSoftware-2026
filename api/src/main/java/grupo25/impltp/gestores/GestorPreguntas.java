@@ -28,10 +28,6 @@ public class GestorPreguntas {
         String fac = (factor != null) ? factor.trim() : "";
         String nom = (nombre != null) ? nombre.trim() : "";
 
-        if (comp.isEmpty() && fac.isEmpty() && nom.isEmpty()) {
-            throw new IllegalArgumentException("Debe completarse al menos un criterio de búsqueda");
-        }
-
         List<Pregunta> encontradas = preguntasDAO.buscarPorCriterio(comp, fac, nom);
         List<PreguntaDTO> resultado = new ArrayList<>();
 

@@ -35,8 +35,9 @@ public class PreguntasApiController {
      * mayúsculas). Se debe informar al menos un criterio.
      *
      * @return las preguntas que coinciden; lista vacía si no hay ninguna
-     * @throws IllegalArgumentException (HTTP 400) si no se informó ningún criterio
      */
+
+
     @GetMapping
     public List<PreguntaDTO> buscar(@RequestParam(required = false) String competencia,
                                     @RequestParam(required = false) String factor,

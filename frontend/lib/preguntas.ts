@@ -29,7 +29,8 @@ export function buscarPreguntas(criterios: CriteriosPregunta): Promise<Pregunta[
   (Object.entries(criterios) as [string, string][]).forEach(([clave, valor]) => {
     if (valor.trim()) params.set(clave, valor.trim());
   });
-  return api.get<Pregunta[]>(`/api/preguntas?${params.toString()}`);
+  const query = params.toString();
+  return api.get<Pregunta[]>(query ? `/api/preguntas?${query}` : "/api/preguntas");
 }
 
 /** CU023: baja lógica de una pregunta. */
