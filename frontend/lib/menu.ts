@@ -47,6 +47,13 @@ export const OPCIONES_MENU: OpcionMenu[] = [
     disponible: true,
   },
   {
+    cu: "CU024",
+    titulo: "Opciones de respuesta",
+    descripcion: "Buscar opciones de respuesta disponibles y dar de alta nuevas (CU029).",
+    href: "/opciones-respuesta",
+    disponible: true,
+  },
+  {
     cu: "CU025",
     titulo: "Evaluar candidatos",
     descripcion: "Elegir candidatos y un puesto, generar las claves de ingreso y exportarlas a Excel.",
