@@ -31,6 +31,11 @@ export default function NuevaCompetenciaPage() {
     }
 
     function volverAlMenu() {
+        setCodigo("");
+        setNombre("");
+        setDescripcion("");
+        setError(null);
+        setNombreCreado(null);
         router.push("/menu");
     }
 

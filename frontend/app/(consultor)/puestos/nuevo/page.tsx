@@ -86,6 +86,14 @@ export default function NuevoPuestoPage() {
     }
 
     function volverAlMenu() {
+        const clave = siguienteClave.current++;
+        setCodigo("");
+        setNombrePuesto("");
+        setDescripcion("");
+        setEmpresa("");
+        setFilas([{ clave, idCompetencia: "", ponderacion: "" }]);
+        setError(null);
+        setNombreCreado(null);
         router.push("/menu");
     }
 

@@ -63,6 +63,13 @@ export default function NuevoFactorPage() {
     }
 
     function volverAlMenu() {
+        setIdCompetencia("");
+        setCodigo("");
+        setNombre("");
+        setNroOrden("");
+        setDescripcion("");
+        setError(null);
+        setNombreCreado(null);
         router.push("/menu");
     }
 
