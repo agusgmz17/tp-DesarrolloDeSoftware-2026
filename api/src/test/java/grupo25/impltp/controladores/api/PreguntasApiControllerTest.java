@@ -38,6 +38,30 @@ class PreguntasApiControllerTest {
     }
 
     @Test
+    void darDeAltaDelegaEnElGestorConElUsuarioDeLaSesion() {
+        MockHttpSession session = new MockHttpSession();
+        SesionActual.iniciarConsultor(session, "CONSULTOR");
+        PreguntaDTO entrada = new PreguntaDTO();
+        entrada.setNombre("PREGUNTA 1");
+        PreguntaDTO salida = new PreguntaDTO();
+        salida.setId(10L);
+        salida.setNombre("PREGUNTA 1");
+        when(gestor.darAltaPregunta(entrada, "CONSULTOR")).thenReturn(salida);
+
+        PreguntaDTO resultado = new PreguntasApiController(gestor).darDeAlta(entrada, session);
+
+        assertEquals(10L, resultado.getId());
+        assertEquals("PREGUNTA 1", resultado.getNombre());
+    }
+
+    @Test
+    void darDeAltaSinUsuarioEnSesionNoLlegaAlGestor() {
+        assertThrows(NoAutenticadoException.class,
+                () -> new PreguntasApiController(gestor).darDeAlta(new PreguntaDTO(), new MockHttpSession()));
+        verifyNoInteractions(gestor);
+    }
+
+    @Test
     void darDeBajaDevuelveElCartelDelCasoDeUso() {
         MockHttpSession session = new MockHttpSession();
         SesionActual.iniciarConsultor(session, "CONSULTOR");
