@@ -39,4 +39,11 @@ export const OPCIONES_MENU: OpcionMenu[] = [
     href: "/factores/nuevo",
     disponible: true,
   },
+  {
+    cu: "CU028",
+    titulo: "Orden de mérito",
+    descripcion: "Emitir, para un puesto, el orden de mérito de los candidatos evaluados.",
+    href: "/orden-merito",
+    disponible: true,
+  },
 ];
