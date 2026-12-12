@@ -5,6 +5,7 @@ public class ItemRespuestaDTO {
     private String descripcion;
     private Double ponderacion;
     private Long id;
+    private Long idOpcionRespuesta;
 
     public Integer getOrden() {
         return orden;
@@ -36,5 +37,13 @@ public class ItemRespuestaDTO {
 
     public void setId(Long id) {
         this.id = id;
+    }
+
+    public Long getIdOpcionRespuesta() {
+        return idOpcionRespuesta;
+    }
+
+    public void setIdOpcionRespuesta(Long idOpcionRespuesta) {
+        this.idOpcionRespuesta = idOpcionRespuesta;
     }
 }

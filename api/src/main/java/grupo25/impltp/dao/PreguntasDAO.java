@@ -22,5 +22,14 @@ public interface PreguntasDAO extends JpaRepository<Pregunta, Integer> {
             @Param("factor") String factor,
             @Param("nombre") String nombre
     );
+
     List<Pregunta> findByFactorIdAndEliminadoFalse(Long idFactor);
+
+    boolean existsByFactorIdAndNombreIgnoreCaseAndEliminadoFalse(Long idFactor, String nombre);
+
+    boolean existsByFactorIdAndEnunciadoIgnoreCaseAndEliminadoFalse(Long idFactor, String enunciado);
+
+    boolean existsByFactorIdAndNombreIgnoreCaseAndEliminadoFalseAndIdNot(Long idFactor, String nombre, Integer id);
+
+    boolean existsByFactorIdAndEnunciadoIgnoreCaseAndEliminadoFalseAndIdNot(Long idFactor, String enunciado, Integer id);
 }
