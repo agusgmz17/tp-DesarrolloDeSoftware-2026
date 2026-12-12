@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect ,useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Alerta from "@/components/Alerta";
 import Cargando from "@/components/Cargando";
@@ -67,12 +67,31 @@ export default function EvaluarCandidatos() {
     });
   }
 
-  function cancelar() {
-    setNoEvaluable(null);
+  function reiniciar() {
+    setPaso("candidatos");
+    setError(null);
+    setFiltros(FILTROS_VACIOS);
+    setResultados(null);
+    setAEvaluar([]);
+    setMarcadosBusqueda(new Set());
+    setMarcadosEvaluar(new Set());
     setIdPuesto(null);
     setCompetencias(null);
-    setError(null);
-    setPaso("candidatos");
+    setNoEvaluable(null);
+    setClaves([]);
+    setIdEvaluacion(null);
+  }
+
+  useEffect(() => {
+    const alVolverDesdeCache = (e: PageTransitionEvent) => {
+      if (e.persisted) reiniciar();
+    };
+    window.addEventListener("pageshow", alVolverDesdeCache);
+    return () => window.removeEventListener("pageshow", alVolverDesdeCache);
+  }, []);
+
+  function cancelar() {
+    reiniciar();
     router.push("/menu");
   }
 
@@ -198,7 +217,10 @@ export default function EvaluarCandidatos() {
     setExportando(true);
     setError(null);
     try {
-      if (await exportarExcel(idEvaluacion)) router.push("/menu");
+      if (await exportarExcel(idEvaluacion)) {
+        reiniciar();
+        router.push("/menu");
+      }
     } catch (err) {
       mostrarError(err);
     } finally {
