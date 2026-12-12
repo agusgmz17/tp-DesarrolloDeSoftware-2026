@@ -1,6 +1,7 @@
 package grupo25.impltp.gestores;
 
 import grupo25.impltp.dao.CuestionarioDAO;
+import grupo25.impltp.dao.EvaluacionDAO;
 import grupo25.impltp.dao.FactorDAO;
 import grupo25.impltp.dao.ItemsRespuestaDAO;
 import grupo25.impltp.dao.PreguntasDAO;
@@ -15,6 +16,7 @@ import grupo25.impltp.entidades.Factor;
 import grupo25.impltp.entidades.OpcionDeRespuesta;
 import grupo25.impltp.entidades.ItemsRespuesta;
 import grupo25.impltp.entidades.Pregunta;
+import grupo25.impltp.entidades.PuestoCompetencia;
 import grupo25.impltp.entidades.Puesto;
 import grupo25.impltp.entidades.RespuestaCuestionario;
 import grupo25.impltp.entidades.ResultadoCompetencia;
@@ -55,13 +57,14 @@ class GestorCuestionariosTest {
     @Mock private ItemsRespuestaDAO itemsRespuestaDAO;
     @Mock private RespuestaCuestionarioDAO respuestaCuestionarioDAO;
     @Mock private ResultadoCompetenciaDAO resultadoCompetenciaDAO;
+    @Mock private EvaluacionDAO evaluacionDAO;
 
     private GestorCuestionarios gestor;
 
     @BeforeEach
     void setUp() {
         gestor = new GestorCuestionarios(cuestionarioDAO, puestoCompetenciaDAO, factorDAO, preguntasDAO,
-                itemsRespuestaDAO, respuestaCuestionarioDAO, resultadoCompetenciaDAO);
+                itemsRespuestaDAO, respuestaCuestionarioDAO, resultadoCompetenciaDAO, evaluacionDAO);
     }
 
     // ---------- helpers ----------
@@ -367,5 +370,112 @@ class GestorCuestionariosTest {
         assertThrows(IllegalStateException.class, () -> gestor.validarIngresoCandidato("DNI", "1", "CLAVE123"));
 
         assertEquals(TipoEstado.INCOMPLETO, c.getEstado());
+    }
+
+    // ---------- iniciar: mismo modelo de preguntas por evaluación (CU025 / CU026) ----------
+
+    private Pregunta preguntaDeFactor(int id, Factor factor) {
+        Pregunta p = new Pregunta();
+        p.setId(id);
+        p.setNombre("P" + id);
+        p.setFactor(factor);
+        return p;
+    }
+
+    private List<RespuestaCuestionario> guardadas() {
+        ArgumentCaptor<RespuestaCuestionario> captor = ArgumentCaptor.forClass(RespuestaCuestionario.class);
+        verify(respuestaCuestionarioDAO, org.mockito.Mockito.atLeast(0)).save(captor.capture());
+        return captor.getAllValues();
+    }
+
+    @Test
+    void elPrimerCandidatoDeLaEvaluacionSortea2PreguntasPorFactorYLasDivideEnBloques() {
+        Cuestionario c = cuestionario(TipoEstado.ACTIVO);
+        c.getEvaluacion().setId(5L);
+        c.getEvaluacion().getPuesto().setId(7L);
+        Competencia competencia = new Competencia();
+        competencia.setId(10L);
+        PuestoCompetencia pc = new PuestoCompetencia();
+        pc.setCompetencia(competencia);
+        Factor f1 = new Factor();
+        f1.setId(100L);
+        Factor chico = new Factor();   // un solo pregunta: no se sortea
+        chico.setId(101L);
+        when(cuestionarioDAO.findById(ID_CUESTIONARIO)).thenReturn(Optional.of(c));
+        when(respuestaCuestionarioDAO.findByCuestionarioIdOrderByNumeroBloqueAscIdAsc(ID_CUESTIONARIO)).thenReturn(List.of());
+        when(respuestaCuestionarioDAO.buscarCuestionarioConModelo(5L, ID_CUESTIONARIO)).thenReturn(Optional.empty());
+        when(puestoCompetenciaDAO.findByPuestoId(7L)).thenReturn(List.of(pc));
+        when(factorDAO.findByCompetenciaIdAndEliminadoFalseOrderByNroOrdenAsc(10L)).thenReturn(List.of(f1, chico));
+        when(preguntasDAO.findByFactorIdAndEliminadoFalse(100L)).thenReturn(
+                List.of(preguntaDeFactor(1, f1), preguntaDeFactor(2, f1), preguntaDeFactor(3, f1)));
+        when(preguntasDAO.findByFactorIdAndEliminadoFalse(101L)).thenReturn(List.of(preguntaDeFactor(4, chico)));
+
+        gestor.iniciarCuestionario(ID_CUESTIONARIO);
+
+        verify(evaluacionDAO).buscarParaActualizar(5L);
+        List<RespuestaCuestionario> filas = guardadas();
+        assertEquals(2, filas.size());                                        // 2 por factor, el factor chico queda afuera
+        assertTrue(filas.stream().allMatch(f -> f.getPregunta().getFactor() == f1));
+        assertTrue(filas.stream().allMatch(f -> f.getNumeroBloque() == 1));    // 2 preguntas por bloque
+        assertTrue(filas.stream().allMatch(f -> f.getItemSeleccionado() == null));
+        assertEquals(TipoEstado.EN_PROCESO, c.getEstado());
+        assertNotNull(c.getFechaInicio());
+    }
+
+    @Test
+    void elSegundoCandidatoDeLaEvaluacionRecibeLasMismasPreguntasYBloques() {
+        Cuestionario c = cuestionario(TipoEstado.ACTIVO);
+        c.getEvaluacion().setId(5L);
+        Cuestionario otro = cuestionario(TipoEstado.EN_PROCESO);
+        otro.setId(2L);
+        Pregunta p1 = pregunta(1, "P1", null);
+        Pregunta p2 = pregunta(2, "P2", null);
+        Pregunta p3 = pregunta(3, "P3", null);
+        when(cuestionarioDAO.findById(ID_CUESTIONARIO)).thenReturn(Optional.of(c));
+        when(respuestaCuestionarioDAO.findByCuestionarioIdOrderByNumeroBloqueAscIdAsc(ID_CUESTIONARIO)).thenReturn(List.of());
+        when(respuestaCuestionarioDAO.buscarCuestionarioConModelo(5L, ID_CUESTIONARIO)).thenReturn(Optional.of(2L));
+        // el otro candidato ya contestó algo: la copia debe salir con las respuestas en blanco
+        RespuestaCuestionario f1 = respuesta(otro, p2, 1);
+        f1.setItemSeleccionado(new ItemsRespuesta());
+        when(respuestaCuestionarioDAO.findByCuestionarioIdOrderByNumeroBloqueAscIdAsc(2L))
+                .thenReturn(List.of(f1, respuesta(otro, p1, 1), respuesta(otro, p3, 2)));
+
+        gestor.iniciarCuestionario(ID_CUESTIONARIO);
+
+        List<RespuestaCuestionario> filas = guardadas();
+        assertEquals(List.of(p2, p1, p3), filas.stream().map(RespuestaCuestionario::getPregunta).toList());
+        assertEquals(List.of(1, 1, 2), filas.stream().map(RespuestaCuestionario::getNumeroBloque).toList());
+        assertTrue(filas.stream().allMatch(f -> f.getCuestionario() == c && f.getItemSeleccionado() == null));
+        verify(puestoCompetenciaDAO, never()).findByPuestoId(any());          // no se vuelve a sortear
+        verify(preguntasDAO, never()).findByFactorIdAndEliminadoFalse(any());
+        assertEquals(TipoEstado.EN_PROCESO, c.getEstado());
+    }
+
+    @Test
+    void alReingresarNoSeVuelvenAGenerarLasPreguntas() {
+        Cuestionario c = cuestionario(TipoEstado.EN_PROCESO);
+        c.setFechaInicio(new Date());
+        when(cuestionarioDAO.findById(ID_CUESTIONARIO)).thenReturn(Optional.of(c));
+        when(respuestaCuestionarioDAO.findByCuestionarioIdOrderByNumeroBloqueAscIdAsc(ID_CUESTIONARIO))
+                .thenReturn(List.of(respuesta(c, pregunta(1, "P1", null), 1)));
+
+        gestor.iniciarCuestionario(ID_CUESTIONARIO);
+
+        verify(respuestaCuestionarioDAO, never()).save(any());
+        verify(evaluacionDAO, never()).buscarParaActualizar(any());
+    }
+
+    @Test
+    void sinPreguntasSuficientesNoSePuedeIniciar() {
+        Cuestionario c = cuestionario(TipoEstado.ACTIVO);
+        c.getEvaluacion().setId(5L);
+        c.getEvaluacion().getPuesto().setId(7L);
+        when(cuestionarioDAO.findById(ID_CUESTIONARIO)).thenReturn(Optional.of(c));
+        when(respuestaCuestionarioDAO.findByCuestionarioIdOrderByNumeroBloqueAscIdAsc(ID_CUESTIONARIO)).thenReturn(List.of());
+        when(respuestaCuestionarioDAO.buscarCuestionarioConModelo(5L, ID_CUESTIONARIO)).thenReturn(Optional.empty());
+        when(puestoCompetenciaDAO.findByPuestoId(7L)).thenReturn(List.of());
+
+        assertThrows(IllegalStateException.class, () -> gestor.iniciarCuestionario(ID_CUESTIONARIO));
+        verify(respuestaCuestionarioDAO, never()).save(any());
     }
 }

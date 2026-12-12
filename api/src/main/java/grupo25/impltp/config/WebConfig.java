@@ -6,7 +6,7 @@ import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 /**
- * Protege la API REST. Las pantallas Thymeleaf (fuera de {@code /api}) no se ven afectadas.
+ * Protege la API REST: todo {@code /api/**} exige sesión (ver {@link AuthInterceptor}).
  *
  * <p>No hace falta CORS: el frontend de Next.js reenvía {@code /api/*} a este servidor
  * (ver {@code frontend/next.config.ts}), así que el navegador siempre habla con un único origen.</p>

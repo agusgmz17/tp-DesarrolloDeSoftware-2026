@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, type ChangeEvent } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { useRef, useState, type ChangeEvent } from "react";
+import { useRouter } from "next/navigation";
 import Alerta from "@/components/Alerta";
 import Cargando from "@/components/Cargando";
 import { api, ApiError } from "@/lib/api";
@@ -20,7 +20,6 @@ type ErrorVisible = { mensaje: string; detalles: string[] };
 /** CU006 – Importar candidatos desde un archivo CSV. */
 export default function ImportarCandidatos() {
   const router = useRouter();
-  const pathname = usePathname();
   const inputArchivoRef = useRef<HTMLInputElement | null>(null);
 
   const [archivo, setArchivo] = useState<File | null>(null);
@@ -35,10 +34,6 @@ export default function ImportarCandidatos() {
      inputArchivoRef.current.value = "";
    }
   }
-
-  useEffect(() => {
-   resetearEstado();
-  }, [pathname]);
 
   function volverAlMenu() {
     resetearEstado();

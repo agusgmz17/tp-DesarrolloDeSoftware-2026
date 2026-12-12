@@ -53,7 +53,6 @@ class AutenticacionCandidatoApiControllerTest {
         assertNull(respuesta.usuario());
         assertEquals(RolSesion.CANDIDATO, SesionActual.rol(session).orElseThrow());
         assertEquals(42L, SesionActual.idCuestionario(session).orElseThrow());
-        assertEquals(42L, session.getAttribute("idCuestionarioActual"));
     }
 
     @Test

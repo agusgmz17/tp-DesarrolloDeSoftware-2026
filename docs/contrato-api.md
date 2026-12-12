@@ -1,6 +1,6 @@
-# Contrato de API – CU001 y CU006
+# Contrato de API
 
-Fuente: enunciado de Diseño de Sistemas (CU001 v1.1 y CU006 v1.1). Lo marcado **(decidir)** es una decisión que hay que tomar entre los dos antes de implementar.
+Fuente: enunciado de Diseño de Sistemas (versión vigente de cada CU). Lo marcado **(decidir)** es una decisión de diseño que quedó abierta. Los CU 025, 026 y 028 tienen su propio documento en esta carpeta.
 
 ## Ya disponible (base común)
 
@@ -12,7 +12,7 @@ Fuente: enunciado de Diseño de Sistemas (CU001 v1.1 y CU006 v1.1). Lo marcado *
 
 ## CU001 – Autenticar usuario
 
-### `POST /api/auth/consultor` — HECHO (rama `feature/cu001-login-consultor`)
+### `POST /api/auth/consultor` — listo
 Body: `{ "usuario": string, "contrasenia": string }`
 - Valida contra el LDAP (`ServicioAutenticacionLDAP`) y que exista en `Usuario` (`GestorAutenticacion.autenticarUsuario`).
 - OK → `SesionActual.iniciarConsultor(...)` y devuelve `SesionDTO`.
@@ -21,16 +21,16 @@ Body: `{ "usuario": string, "contrasenia": string }`
 - Decidido: usuario normalizado a mayúsculas en el backend (`GestorAutenticacion.normalizarUsuario`); el mock LDAP y el seed pasaron a `CONSULTOR`. Si una BD ya existente tenía el usuario `consultor`, queda como fila huérfana y se puede borrar.
 - **(decidir)** El diagrama de clases y el E-R tienen `Usuario.id` y `tipoUsuario`; la entidad actual solo tiene `nombreUsuario`. Si se agregan, actualizar el diagrama o el código para que coincidan.
 
-### `POST /api/auth/candidato` — HECHO (rama `feature/cu001-login-candidato`)
+### `POST /api/auth/candidato` — listo
 Body: `{ "tipoDocumento": string, "nroDocumento": string, "clave": string }`
 - Reutiliza `GestorCuestionarios.validarIngresoCandidato` (ya implementado en CU026).
 - OK → `SesionActual.iniciarCandidato(session, cuestionario.getId())`.
 - Error → **"Los datos ingresados no son válidos o no existe un cuestionario para el Candidato"**.
 - Decidido: dato inválido/inexistente → 401 con el mensaje del CU (el controlador traduce la `IllegalArgumentException`); cuestionario vencido o con accesos excedidos → 409 con el mensaje del gestor.
-- Tras el login el front va a `/cuestionario` (CU026, hoy placeholder: el CU026 sigue en Thymeleaf y falta exponerlo por REST). `SesionActual` también escribe `idCuestionarioActual`, así las pantallas Thymeleaf siguen andando con la misma sesión.
+- Tras el login el front va a `/cuestionario` (CU026, ver [`api-cu026-completar-cuestionario.md`](api-cu026-completar-cuestionario.md)).
 
 ### Front
-- `app/consultor/login` y `app/candidato/login` (hoy son stubs). Tras el login: `await refrescar()` y `router.push("/menu")` (consultor) o a la pantalla del cuestionario (candidato).
+- `app/consultor/login` y `app/candidato/login`. Tras el login: `await refrescar()` y `router.push("/menu")` (consultor) o a la pantalla del cuestionario (candidato).
 - Al fallar: mostrar `Alerta tipo="error"` y blanquear los campos (flujos 3.A.2.4 y 5.A.3).
 - Botón Salir: ya está en `BarraSuperior`.
 
@@ -55,25 +55,17 @@ Respuesta `200`: `{ "creados": n, "actualizados": n, "eliminados": n }`.
 - Archivo vacío, columnas faltantes o fila inválida → `400` indicando fila y motivo. Sobre 10 MB → `413` (ya manejado).
 - **Todo o nada:** si alguna fila es inválida, no se importa ninguna y se devuelve `400` con el detalle fila por fila (el parser valida todo el archivo antes de tocar la base).
 - **Eliminados:** cuenta solo los candidatos que estaban activos; una baja de un candidato inexistente o ya dado de baja se ignora. Una fila con `Eliminado=True` solo necesita el `Nro de candidato` y el resto de las columnas puede venir vacío sin validarse.
-- **Reactivación:** si un candidato dado de baja vuelve con `Eliminado=False`, se reactiva y cuenta como actualizado.git
+- **Reactivación:** si un candidato dado de baja vuelve con `Eliminado=False`, se reactiva y cuenta como actualizado.
 - Diseño: en el diagrama de clases `GestorCandidatos.importarCandidatos(): void` no recibe nada; cambiarlo a `importarCandidatos(archivo): ResultadoImportacionDTO` y actualizar el diagrama (el enunciado pide cumplir con el diseño).
 - El diagrama de despliegue muestra el intercambio de CSV por HTTPS/SFTP con el sistema de candidatos, pero el CU pide elegir un archivo local: se implementa la carga del archivo.
 
 ### Front
-- `app/(consultor)/candidatos/importar` (hoy stub): selector de archivo `.csv`, botón Importar, **reloj o barra de progreso** mientras dura (`Cargando`), mensaje de éxito con las tres estadísticas y botón Aceptar que vuelve al menú, botón Cancelar en cualquier paso.
-- Al terminar, poner `disponible: true` en `lib/menu.ts`.
+- `app/(consultor)/candidatos/importar`: selector de archivo `.csv`, botón Importar, **reloj o barra de progreso** mientras dura (`Cargando`), mensaje de éxito con las tres estadísticas y botón Aceptar que vuelve al menú, botón Cancelar en cualquier paso.
 
-## Reparto sugerido
-
-| | Persona A | Persona B |
-|---|---|---|
-| Backend | CU001: controlador, normalización, `tipoUsuario`, tests de `GestorAutenticacion` | CU006: `GestorCandidatos`, parser CSV, controlador, tests |
-| Frontend | Login consultor y candidato | Pantalla de importación |
-| Patrones (4 en total, a repartir) | p. ej. Adapter para el LDAP | p. ej. Strategy para el parser de importación |
 
 ## CU020 – Gestionar preguntas y CU023 – Dar de baja pregunta (migrados a REST)
 
-Código de negocio previo (`GestorPreguntas`) reutilizado; las pantallas Thymeleaf (`/preguntas`) siguen existiendo pero la entrega usa Next.js.
+Código de negocio en `GestorPreguntas`; la interfaz es `app/(consultor)/preguntas` (Next.js).
 
 ### `GET /api/preguntas?competencia=&factor=&nombre=`
 - Criterio "contiene", sin distinguir mayúsculas. Debe venir al menos un criterio; si no → `400` "Debe completarse al menos un criterio de búsqueda".
@@ -85,7 +77,7 @@ Código de negocio previo (`GestorPreguntas`) reutilizado; las pantallas Thymele
 - `404` si la pregunta no existe o ya estaba eliminada (`RecursoNoEncontradoException`).
 
 ### Front
-- `app/(consultor)/preguntas`: criterios, grilla con selección, diálogo de confirmación (`components/Dialogo.tsx`), cartel de éxito y refresco de la grilla. Los botones **Nuevo** (CU021) y **Modificar** (CU022) están deshabilitados hasta que esos CU existan.
+- `app/(consultor)/preguntas`: criterios, grilla con selección, diálogo de confirmación (`components/Dialogo.tsx`), cartel de éxito y refresco de la grilla. Los botones **Nuevo** (CU021) y **Modificar** (CU022) están deshabilitados hasta que esos CU existan (pendientes).
 
 ## CU013 – Dar de alta competencia
 
@@ -118,3 +110,13 @@ Body: `{ "codigo": string, "nombre": string, "descripcion": string, "nroOrden": 
 
 ### Front
 - `app/(consultor)/factores/nuevo`: selector de competencias activas (`GET /api/competencias`), validaciones, `Alerta` y `Dialogo` final ("¿Desea cargar otro? SI / NO"). Habilitada en `lib/menu.ts`.
+
+## CU025, CU026 y CU028
+
+Documentados en su propio archivo (rutas, reglas, errores y decisiones abiertas):
+
+- CU025 – Evaluar candidatos: [`api-cu025-evaluar-candidatos.md`](api-cu025-evaluar-candidatos.md)
+- CU026 – Completar cuestionario: [`api-cu026-completar-cuestionario.md`](api-cu026-completar-cuestionario.md)
+- CU028 – Emitir orden de mérito: [`api-cu028-orden-merito.md`](api-cu028-orden-merito.md)
+
+Regla común a CU025/CU026: todos los cuestionarios de una evaluación se basan en el mismo modelo. El primer candidato que inicia su cuestionario sortea 2 preguntas por factor y arma los bloques; los siguientes reciben esas mismas preguntas y bloques (`GestorCuestionarios.iniciarCuestionario`, con bloqueo de la evaluación para evitar que dos candidatos sorteen a la vez).

@@ -27,5 +27,4 @@ Solo perfil **CONSULTOR**. Código de negocio: `GestorOrdenMerito` (sin estado: 
 
 ## Pendiente / decisiones abiertas
 - El CU pide "Último ingreso" para cuestionarios incompletos; la entidad no guarda ese dato, se usa `fechaCambioEstado`. Si se quiere exacto hay que agregar un campo en `Cuestionario`.
-- Falta quitar el link "Orden de Méritos" de `templates/index.html` (Thymeleaf) cuando se retire la UI vieja.
 - Imprimir usa `window.print()` del navegador (la barra superior se oculta al imprimir).

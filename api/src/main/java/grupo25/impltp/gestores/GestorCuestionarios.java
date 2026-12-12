@@ -29,6 +29,7 @@ public class GestorCuestionarios {
     private final ItemsRespuestaDAO itemsRespuestaDAO;
     private final RespuestaCuestionarioDAO respuestaCuestionarioDAO;
     private final ResultadoCompetenciaDAO resultadoCompetenciaDAO;
+    private final EvaluacionDAO evaluacionDAO;
 
     public GestorCuestionarios(CuestionarioDAO cuestionarioDAO,
                                PuestoCompetenciaDAO puestoCompetenciaDAO,
@@ -36,7 +37,8 @@ public class GestorCuestionarios {
                                PreguntasDAO preguntasDAO,
                                ItemsRespuestaDAO itemsRespuestaDAO,
                                RespuestaCuestionarioDAO respuestaCuestionarioDAO,
-                               ResultadoCompetenciaDAO resultadoCompetenciaDAO) {
+                               ResultadoCompetenciaDAO resultadoCompetenciaDAO,
+                               EvaluacionDAO evaluacionDAO) {
         this.cuestionarioDAO = cuestionarioDAO;
         this.puestoCompetenciaDAO = puestoCompetenciaDAO;
         this.factorDAO = factorDAO;
@@ -44,6 +46,7 @@ public class GestorCuestionarios {
         this.itemsRespuestaDAO = itemsRespuestaDAO;
         this.respuestaCuestionarioDAO = respuestaCuestionarioDAO;
         this.resultadoCompetenciaDAO = resultadoCompetenciaDAO;
+        this.evaluacionDAO = evaluacionDAO;
     }
 
     /**
@@ -143,42 +146,16 @@ public class GestorCuestionarios {
                 respuestaCuestionarioDAO.findByCuestionarioIdOrderByNumeroBloqueAscIdAsc(idCuestionario);
 
         if (existentes.isEmpty()) {
-            Long idPuesto = c.getEvaluacion().getPuesto().getId();
-            List<PuestoCompetencia> competenciasPuesto = puestoCompetenciaDAO.findByPuestoId(idPuesto);
-
-            List<Pregunta> preguntasElegidas = new ArrayList<>();
-
-            for (PuestoCompetencia pc : competenciasPuesto) {
-                List<Factor> factores = factorDAO.findByCompetenciaIdAndEliminadoFalseOrderByNroOrdenAsc(
-                        pc.getCompetencia().getId());
-
-                for (Factor f : factores) {
-                    List<Pregunta> preguntasFactor = new ArrayList<>(
-                            preguntasDAO.findByFactorIdAndEliminadoFalse(f.getId()));
-
-                    // Solo factores con al menos 2 preguntas disponibles (regla del CU026)
-                    if (preguntasFactor.size() >= 2) {
-                        Collections.shuffle(preguntasFactor);
-                        int cantidad = Math.min(PREGUNTAS_POR_FACTOR, preguntasFactor.size());
-                        preguntasElegidas.addAll(preguntasFactor.subList(0, cantidad));
-                    }
-                }
-            }
-
-            if (preguntasElegidas.isEmpty()) {
-                throw new IllegalStateException("El puesto no posee preguntas suficientes para iniciar el cuestionario.");
-            }
-
-            // Mezclar el orden general y repartir en bloques
-            Collections.shuffle(preguntasElegidas);
-            for (int i = 0; i < preguntasElegidas.size(); i++) {
-                int nroBloque = (i / PREGUNTAS_POR_BLOQUE) + 1;
-                RespuestaCuestionario rc = new RespuestaCuestionario();
-                rc.setCuestionario(c);
-                rc.setPregunta(preguntasElegidas.get(i));
-                rc.setNumeroBloque(nroBloque);
-                rc.setItemSeleccionado(null);
-                respuestaCuestionarioDAO.save(rc);
+            // Todos los cuestionarios de una evaluación se basan en el mismo modelo (CU025): el primero
+            // que arranca sortea las preguntas y los demás copian esa misma lista y esos bloques.
+            // La evaluación se bloquea para que dos candidatos que empiezan a la vez no sorteen modelos distintos.
+            Long idEvaluacion = c.getEvaluacion().getId();
+            evaluacionDAO.buscarParaActualizar(idEvaluacion);
+            Optional<Long> conModelo = respuestaCuestionarioDAO.buscarCuestionarioConModelo(idEvaluacion, idCuestionario);
+            if (conModelo.isPresent()) {
+                copiarModelo(c, respuestaCuestionarioDAO.findByCuestionarioIdOrderByNumeroBloqueAscIdAsc(conModelo.get()));
+            } else {
+                sortearModelo(c);
             }
         }
 
@@ -189,6 +166,58 @@ public class GestorCuestionarios {
         c.setEstado(TipoEstado.EN_PROCESO);
         c.setFechaCambioEstado(ahora);
         cuestionarioDAO.save(c);
+    }
+
+    /** Sortea 2 preguntas por factor (solo factores con 2 o más preguntas), las mezcla y arma los bloques. */
+    private void sortearModelo(Cuestionario c) {
+        Long idPuesto = c.getEvaluacion().getPuesto().getId();
+        List<PuestoCompetencia> competenciasPuesto = puestoCompetenciaDAO.findByPuestoId(idPuesto);
+
+        List<Pregunta> preguntasElegidas = new ArrayList<>();
+
+        for (PuestoCompetencia pc : competenciasPuesto) {
+            List<Factor> factores = factorDAO.findByCompetenciaIdAndEliminadoFalseOrderByNroOrdenAsc(
+                    pc.getCompetencia().getId());
+
+            for (Factor f : factores) {
+                List<Pregunta> preguntasFactor = new ArrayList<>(
+                        preguntasDAO.findByFactorIdAndEliminadoFalse(f.getId()));
+
+                // Solo factores con al menos 2 preguntas disponibles (regla del CU026)
+                if (preguntasFactor.size() >= 2) {
+                    Collections.shuffle(preguntasFactor);
+                    int cantidad = Math.min(PREGUNTAS_POR_FACTOR, preguntasFactor.size());
+                    preguntasElegidas.addAll(preguntasFactor.subList(0, cantidad));
+                }
+            }
+        }
+
+        if (preguntasElegidas.isEmpty()) {
+            throw new IllegalStateException("El puesto no posee preguntas suficientes para iniciar el cuestionario.");
+        }
+
+        // Mezclar el orden general y repartir en bloques
+        Collections.shuffle(preguntasElegidas);
+        for (int i = 0; i < preguntasElegidas.size(); i++) {
+            int nroBloque = (i / PREGUNTAS_POR_BLOQUE) + 1;
+            guardarFila(c, preguntasElegidas.get(i), nroBloque);
+        }
+    }
+
+    /** Repite las mismas preguntas y bloques del modelo de la evaluación, con todas las respuestas en blanco. */
+    private void copiarModelo(Cuestionario c, List<RespuestaCuestionario> modelo) {
+        for (RespuestaCuestionario fila : modelo) {
+            guardarFila(c, fila.getPregunta(), fila.getNumeroBloque());
+        }
+    }
+
+    private void guardarFila(Cuestionario c, Pregunta pregunta, int numeroBloque) {
+        RespuestaCuestionario rc = new RespuestaCuestionario();
+        rc.setCuestionario(c);
+        rc.setPregunta(pregunta);
+        rc.setNumeroBloque(numeroBloque);
+        rc.setItemSeleccionado(null);
+        respuestaCuestionarioDAO.save(rc);
     }
 
     /**

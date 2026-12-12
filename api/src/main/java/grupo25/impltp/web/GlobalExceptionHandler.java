@@ -14,8 +14,7 @@ import grupo25.impltp.excepciones.ImportacionInvalidaException;
 import java.util.List;
 
 /**
- * Traduce excepciones a respuestas {@link ApiError}. Solo aplica a los {@code @RestController}:
- * las pantallas Thymeleaf existentes mantienen su propio manejo de errores.
+ * Traduce excepciones de los {@code @RestController} a respuestas {@link ApiError}.
  *
  * <p>Convención para los gestores: {@link IllegalArgumentException} = dato inválido o inexistente (400),
  * {@link IllegalStateException} = la operación no es válida en el estado actual (409),

@@ -16,7 +16,6 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -60,9 +59,16 @@ class GestorPreguntasTest {
     // ---------- CU020: buscar ----------
 
     @Test
-    void buscarSinNingunCriterioLanzaError() {
-        assertThrows(IllegalArgumentException.class, () -> gestor.buscarPreguntas(null, "  ", ""));
-        verifyNoInteractions(preguntasDAO);
+    void buscarSinCriteriosDevuelveTodasLasActivas() {
+        when(preguntasDAO.buscarPorCriterio("", "", ""))
+                .thenReturn(List.of(pregunta(1, "P1", false), pregunta(2, "P2", false)));
+
+        List<PreguntaDTO> resultado = gestor.buscarPreguntas(null, "  ", "");
+
+        assertEquals(2, resultado.size());
+        assertEquals("P1", resultado.get(0).getNombre());
+        assertEquals("P2", resultado.get(1).getNombre());
+        verify(preguntasDAO).buscarPorCriterio("", "", "");
     }
 
     @Test

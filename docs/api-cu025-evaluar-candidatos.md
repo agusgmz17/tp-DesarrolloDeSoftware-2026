@@ -28,6 +28,8 @@ Solo perfil **CONSULTOR**. Código de negocio: `GestorEvaluacion` (sin estado). 
 ## Front
 `/evaluaciones`: candidatos (buscar, Agregar/Quitar, Siguiente) → función/puesto (competencias y ponderación; 9.A cierra el CU) → claves (Finalizar/Cancelar) → pregunta de exportar. Si el navegador lo soporta se abre el selector de carpeta; si el usuario lo cancela vuelve a la pregunta (16.A); si no, descarga normal.
 
+## Mismo modelo de cuestionario
+El CU pide que todos los cuestionarios de la evaluación se basen en el mismo modelo. `GestorCuestionarios.iniciarCuestionario` lo garantiza: el primer candidato que inicia sortea 2 preguntas por factor y arma los bloques; los siguientes copian esas mismas preguntas y bloques (con las respuestas en blanco). La evaluación se bloquea (`SELECT ... FOR UPDATE`) mientras se decide el modelo, para que dos candidatos que arrancan a la vez no sorteen distinto.
+
 ## Pendiente / decisiones abiertas
-- **"Mismo modelo" de cuestionario.** El CU pide que todos los cuestionarios de la evaluación se basen en el mismo modelo (preguntas incluidas). Hoy cada candidato sortea sus preguntas al empezar (`GestorCuestionarios.iniciarCuestionario`), así que dos candidatos pueden ver preguntas distintas. Corregirlo implica fijar el sorteo por evaluación.
-- Falta quitar el link "Evaluar Candidatos" de `templates/index.html` cuando se retire la UI vieja.
+- Sin pendientes de lógica.
