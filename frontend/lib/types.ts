@@ -9,3 +9,6 @@ export type Sesion = {
 };
 
 export const SESION_ANONIMA: Sesion = { autenticado: false, rol: null, usuario: null };
+
+/** Respuesta de POST /api/candidatos/importar (ver ResultadoImportacionDTO.java). */
+export type ResultadoImportacion = { creados: number; actualizados: number; eliminados: number };

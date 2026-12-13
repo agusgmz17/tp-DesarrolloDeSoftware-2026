@@ -54,6 +54,11 @@ async function pedir<T>(path: string, init: RequestInit = {}): Promise<T> {
     return (await respuesta.json()) as T;
   }
 
+  throw await aApiError(respuesta);
+}
+
+/** Convierte una respuesta de error en `ApiError` y avisa si la sesión expiró (401). */
+async function aApiError(respuesta: Response): Promise<ApiError> {
   let cuerpo: Partial<ApiErrorBody> = {};
   try {
     cuerpo = await respuesta.json();
@@ -63,11 +68,32 @@ async function pedir<T>(path: string, init: RequestInit = {}): Promise<T> {
 
   if (respuesta.status === 401) onNoAutenticado?.();
 
-  throw new ApiError(
+  return new ApiError(
     respuesta.status,
     cuerpo.mensaje ?? "Ocurrió un error inesperado. Intente nuevamente.",
     cuerpo.detalles ?? [],
   );
+}
+
+/** Descarga un archivo (respuesta binaria). `nombre` sale del Content-Disposition, si viene. */
+export async function descargar(
+  path: string,
+  init: RequestInit = {},
+): Promise<{ blob: Blob; nombre: string | null }> {
+  let respuesta: Response;
+  try {
+    respuesta = await fetch(path, { ...init, credentials: "same-origin" });
+  } catch {
+    throw new ApiError(0, "No se pudo conectar con el servidor. Verifique su conexión e intente nuevamente.");
+  }
+  if (!respuesta.ok) throw await aApiError(respuesta);
+
+  const disposicion = respuesta.headers.get("Content-Disposition") ?? "";
+  const coincidencia = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposicion);
+  return {
+    blob: await respuesta.blob(),
+    nombre: coincidencia ? decodeURIComponent(coincidencia[1]) : null,
+  };
 }
 
 export const api = {

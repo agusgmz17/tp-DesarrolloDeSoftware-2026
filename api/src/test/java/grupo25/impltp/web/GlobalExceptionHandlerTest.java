@@ -1,6 +1,7 @@
 package grupo25.impltp.web;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -25,11 +26,28 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
+    void recursoNoEncontradoEs404() {
+        ResponseEntity<ApiError> r = handler.noEncontrado(new RecursoNoEncontradoException("No existe"), request);
+
+        assertEquals(HttpStatus.NOT_FOUND, r.getStatusCode());
+        assertEquals("No existe", r.getBody().mensaje());
+    }
+
+    @Test
     void estadoInvalidoEs409() {
         ResponseEntity<ApiError> r = handler.estadoInvalido(new IllegalStateException("No se puede"), request);
 
         assertEquals(HttpStatus.CONFLICT, r.getStatusCode());
         assertEquals("No se puede", r.getBody().mensaje());
+    }
+
+    @Test
+    void violacionDeIntegridadEs409YNoFiltraElDetalleDeLaBase() {
+        ResponseEntity<ApiError> r = handler.integridadDeDatos(
+                new DataIntegrityViolationException("FK violation en respuesta_cuestionario"), request);
+
+        assertEquals(HttpStatus.CONFLICT, r.getStatusCode());
+        assertTrue(!r.getBody().mensaje().contains("FK"));
     }
 
     @Test

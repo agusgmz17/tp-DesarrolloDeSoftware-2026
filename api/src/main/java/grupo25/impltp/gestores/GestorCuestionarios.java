@@ -29,6 +29,7 @@ public class GestorCuestionarios {
     private final ItemsRespuestaDAO itemsRespuestaDAO;
     private final RespuestaCuestionarioDAO respuestaCuestionarioDAO;
     private final ResultadoCompetenciaDAO resultadoCompetenciaDAO;
+    private final EvaluacionDAO evaluacionDAO;
 
     public GestorCuestionarios(CuestionarioDAO cuestionarioDAO,
                                PuestoCompetenciaDAO puestoCompetenciaDAO,
@@ -36,7 +37,8 @@ public class GestorCuestionarios {
                                PreguntasDAO preguntasDAO,
                                ItemsRespuestaDAO itemsRespuestaDAO,
                                RespuestaCuestionarioDAO respuestaCuestionarioDAO,
-                               ResultadoCompetenciaDAO resultadoCompetenciaDAO) {
+                               ResultadoCompetenciaDAO resultadoCompetenciaDAO,
+                               EvaluacionDAO evaluacionDAO) {
         this.cuestionarioDAO = cuestionarioDAO;
         this.puestoCompetenciaDAO = puestoCompetenciaDAO;
         this.factorDAO = factorDAO;
@@ -44,13 +46,14 @@ public class GestorCuestionarios {
         this.itemsRespuestaDAO = itemsRespuestaDAO;
         this.respuestaCuestionarioDAO = respuestaCuestionarioDAO;
         this.resultadoCompetenciaDAO = resultadoCompetenciaDAO;
+        this.evaluacionDAO = evaluacionDAO;
     }
 
     /**
      * CU001 FA 3.A + Precondiciones y FA 1.A / 1.B de CU026:
      * Valida credenciales del candidato, vencimientos y cantidad máxima de accesos.
      */
-    @Transactional
+    @Transactional(noRollbackFor = IllegalStateException.class)
     public Cuestionario validarIngresoCandidato(String tipoDocumento, String nroDocumento, String clave) {
         List<TipoEstado> estadosValidos = List.of(TipoEstado.ACTIVO, TipoEstado.EN_PROCESO);
 
@@ -102,12 +105,26 @@ public class GestorCuestionarios {
     }
 
     /**
+     * Recupera un cuestionario que todavía puede completarse (ACTIVO o EN_PROCESO).
+     *
+     * @throws IllegalArgumentException si no existe
+     * @throws IllegalStateException    si ya está completo, incompleto o sin contestar
+     */
+    private Cuestionario cuestionarioDisponible(Long idCuestionario) {
+        Cuestionario c = cuestionarioDAO.findById(idCuestionario)
+                .orElseThrow(() -> new IllegalArgumentException("Cuestionario no encontrado."));
+        if (c.getEstado() != TipoEstado.ACTIVO && c.getEstado() != TipoEstado.EN_PROCESO) {
+            throw new IllegalStateException("El cuestionario ya no se encuentra disponible para ser completado.");
+        }
+        return c;
+    }
+
+    /**
      * Paso 1 del Diagrama de Secuencia: obtiene los datos básicos para mostrar instrucciones.
      */
     @Transactional(readOnly = true)
     public CuestionarioDTO obtenerCuestionarioActivo(Long idCuestionario) {
-        Cuestionario c = cuestionarioDAO.findById(idCuestionario)
-                .orElseThrow(() -> new IllegalArgumentException("Cuestionario no encontrado."));
+        Cuestionario c = cuestionarioDisponible(idCuestionario);
 
         CuestionarioDTO dto = new CuestionarioDTO();
         dto.setIdCuestionario(c.getId());
@@ -122,50 +139,29 @@ public class GestorCuestionarios {
      */
     @Transactional
     public void iniciarCuestionario(Long idCuestionario) {
-        Cuestionario c = cuestionarioDAO.findById(idCuestionario)
-                .orElseThrow(() -> new IllegalArgumentException("Cuestionario no encontrado."));
+        Cuestionario c = cuestionarioDisponible(idCuestionario);
 
         // Si ya tiene preguntas generadas (reingreso), no las vuelve a sortear
         List<RespuestaCuestionario> existentes =
                 respuestaCuestionarioDAO.findByCuestionarioIdOrderByNumeroBloqueAscIdAsc(idCuestionario);
 
         if (existentes.isEmpty()) {
-            Long idPuesto = c.getEvaluacion().getPuesto().getId();
-            List<PuestoCompetencia> competenciasPuesto = puestoCompetenciaDAO.findByPuestoId(idPuesto);
-
-            List<Pregunta> preguntasElegidas = new ArrayList<>();
-
-            for (PuestoCompetencia pc : competenciasPuesto) {
-                List<Factor> factores = factorDAO.findByCompetenciaIdAndEliminadoFalseOrderByNroOrdenAsc(
-                        pc.getCompetencia().getId());
-
-                for (Factor f : factores) {
-                    List<Pregunta> preguntasFactor = new ArrayList<>(
-                            preguntasDAO.findByFactorIdAndEliminadoFalse(f.getId()));
-
-                    // Solo factores con al menos 2 preguntas disponibles (regla del CU026)
-                    if (preguntasFactor.size() >= 2) {
-                        Collections.shuffle(preguntasFactor);
-                        int cantidad = Math.min(PREGUNTAS_POR_FACTOR, preguntasFactor.size());
-                        preguntasElegidas.addAll(preguntasFactor.subList(0, cantidad));
-                    }
+            // Todos los cuestionarios de una evaluación se basan en el mismo modelo (CU025): el primero
+            // que arranca sortea las preguntas y los demás copian esa misma lista y esos bloques.
+            // La evaluación se bloquea para que dos candidatos que empiezan a la vez no sorteen modelos distintos.
+            Long idEvaluacion = c.getEvaluacion().getId();
+            evaluacionDAO.buscarParaActualizar(idEvaluacion);
+            // Si el mismo candidato disparó dos pedidos a la vez, el otro pudo generar las preguntas mientras
+            // este esperaba el bloqueo: se vuelve a consultar ya dentro de la sección protegida.
+            boolean yaGeneradas = !respuestaCuestionarioDAO
+                    .findByCuestionarioIdOrderByNumeroBloqueAscIdAsc(idCuestionario).isEmpty();
+            if (!yaGeneradas) {
+                Optional<Long> conModelo = respuestaCuestionarioDAO.buscarCuestionarioConModelo(idEvaluacion, idCuestionario);
+                if (conModelo.isPresent()) {
+                    copiarModelo(c, respuestaCuestionarioDAO.findByCuestionarioIdOrderByNumeroBloqueAscIdAsc(conModelo.get()));
+                } else {
+                    sortearModelo(c);
                 }
-            }
-
-            if (preguntasElegidas.isEmpty()) {
-                throw new IllegalStateException("El puesto no posee preguntas suficientes para iniciar el cuestionario.");
-            }
-
-            // Mezclar el orden general y repartir en bloques
-            Collections.shuffle(preguntasElegidas);
-            for (int i = 0; i < preguntasElegidas.size(); i++) {
-                int nroBloque = (i / PREGUNTAS_POR_BLOQUE) + 1;
-                RespuestaCuestionario rc = new RespuestaCuestionario();
-                rc.setCuestionario(c);
-                rc.setPregunta(preguntasElegidas.get(i));
-                rc.setNumeroBloque(nroBloque);
-                rc.setItemSeleccionado(null);
-                respuestaCuestionarioDAO.save(rc);
             }
         }
 
@@ -178,13 +174,64 @@ public class GestorCuestionarios {
         cuestionarioDAO.save(c);
     }
 
+    /** Sortea 2 preguntas por factor (solo factores con 2 o más preguntas), las mezcla y arma los bloques. */
+    private void sortearModelo(Cuestionario c) {
+        Long idPuesto = c.getEvaluacion().getPuesto().getId();
+        List<PuestoCompetencia> competenciasPuesto = puestoCompetenciaDAO.findByPuestoId(idPuesto);
+
+        List<Pregunta> preguntasElegidas = new ArrayList<>();
+
+        for (PuestoCompetencia pc : competenciasPuesto) {
+            List<Factor> factores = factorDAO.findByCompetenciaIdAndEliminadoFalseOrderByNroOrdenAsc(
+                    pc.getCompetencia().getId());
+
+            for (Factor f : factores) {
+                List<Pregunta> preguntasFactor = new ArrayList<>(
+                        preguntasDAO.findByFactorIdAndEliminadoFalse(f.getId()));
+
+                // Solo factores con al menos 2 preguntas disponibles (regla del CU026)
+                if (preguntasFactor.size() >= 2) {
+                    Collections.shuffle(preguntasFactor);
+                    int cantidad = Math.min(PREGUNTAS_POR_FACTOR, preguntasFactor.size());
+                    preguntasElegidas.addAll(preguntasFactor.subList(0, cantidad));
+                }
+            }
+        }
+
+        if (preguntasElegidas.isEmpty()) {
+            throw new IllegalStateException("El puesto no posee preguntas suficientes para iniciar el cuestionario.");
+        }
+
+        // Mezclar el orden general y repartir en bloques
+        Collections.shuffle(preguntasElegidas);
+        for (int i = 0; i < preguntasElegidas.size(); i++) {
+            int nroBloque = (i / PREGUNTAS_POR_BLOQUE) + 1;
+            guardarFila(c, preguntasElegidas.get(i), nroBloque);
+        }
+    }
+
+    /** Repite las mismas preguntas y bloques del modelo de la evaluación, con todas las respuestas en blanco. */
+    private void copiarModelo(Cuestionario c, List<RespuestaCuestionario> modelo) {
+        for (RespuestaCuestionario fila : modelo) {
+            guardarFila(c, fila.getPregunta(), fila.getNumeroBloque());
+        }
+    }
+
+    private void guardarFila(Cuestionario c, Pregunta pregunta, int numeroBloque) {
+        RespuestaCuestionario rc = new RespuestaCuestionario();
+        rc.setCuestionario(c);
+        rc.setPregunta(pregunta);
+        rc.setNumeroBloque(numeroBloque);
+        rc.setItemSeleccionado(null);
+        respuestaCuestionarioDAO.save(rc);
+    }
+
     /**
      * Paso 4 y FA 1.C: devuelve el primer bloque que todavía tiene preguntas sin responder.
      */
     @Transactional(readOnly = true)
     public CuestionarioDTO obtenerBloqueActual(Long idCuestionario) {
-        Cuestionario c = cuestionarioDAO.findById(idCuestionario)
-                .orElseThrow(() -> new IllegalArgumentException("Cuestionario no encontrado."));
+        Cuestionario c = cuestionarioDisponible(idCuestionario);
 
         List<RespuestaCuestionario> todas =
                 respuestaCuestionarioDAO.findByCuestionarioIdOrderByNumeroBloqueAscIdAsc(idCuestionario);
@@ -225,7 +272,7 @@ public class GestorCuestionarios {
                 iDto.setId(item.getId().longValue());
                 iDto.setOrden(item.getOrden());
                 iDto.setDescripcion(item.getOpcionDeRespuesta().getNombre());
-                iDto.setPonderacion(item.getPonderacion());
+                // La ponderación NO se envía: el candidato no debe conocer el puntaje de cada opción.
                 itemsDTO.add(iDto);
             }
             pDto.setRespuestas(itemsDTO);
@@ -250,20 +297,40 @@ public class GestorCuestionarios {
      */
     @Transactional
     public boolean guardarRespuestasBloque(Long idCuestionario, Integer numeroBloque, Map<Long, Long> respuestasPorPregunta) {
-        Cuestionario c = cuestionarioDAO.findById(idCuestionario)
-                .orElseThrow(() -> new IllegalArgumentException("Cuestionario no encontrado."));
+        Cuestionario c = cuestionarioDisponible(idCuestionario);
+        Map<Long, Long> respuestas = (respuestasPorPregunta != null) ? respuestasPorPregunta : Map.of();
+
+        // Solo se puede responder el bloque pendiente: no se vuelve a bloques anteriores ni se saltea ninguno.
+        Integer bloquePendiente = respuestaCuestionarioDAO
+                .findByCuestionarioIdOrderByNumeroBloqueAscIdAsc(idCuestionario).stream()
+                .filter(rc -> rc.getItemSeleccionado() == null)
+                .map(RespuestaCuestionario::getNumeroBloque)
+                .findFirst()
+                .orElse(null);
+        if (bloquePendiente == null || !bloquePendiente.equals(numeroBloque)) {
+            throw new IllegalArgumentException("El bloque indicado no corresponde al paso actual del cuestionario.");
+        }
 
         List<RespuestaCuestionario> delBloque =
                 respuestaCuestionarioDAO.findByCuestionarioIdAndNumeroBloqueOrderByIdAsc(idCuestionario, numeroBloque);
 
+        // CU026 FA 6.A: se informan TODAS las preguntas sin responder.
+        List<String> sinResponder = delBloque.stream()
+                .filter(rc -> respuestas.get(rc.getPregunta().getId().longValue()) == null)
+                .map(rc -> rc.getPregunta().getNombre())
+                .toList();
+        if (!sinResponder.isEmpty()) {
+            throw new IllegalArgumentException(
+                    "Debe responder todas las preguntas del bloque antes de continuar. Sin responder: "
+                            + String.join(", ", sinResponder) + ".");
+        }
+
         Date ahora = new Date();
         for (RespuestaCuestionario rc : delBloque) {
             Long idPregunta = rc.getPregunta().getId().longValue();
-            Long idItemElegido = respuestasPorPregunta.get(idPregunta);
-            if (idItemElegido == null) {
-                throw new IllegalArgumentException("Debe responder todas las preguntas del bloque antes de continuar.");
-            }
-            ItemsRespuesta item = itemsRespuestaDAO.findById(idItemElegido)
+            // La opción elegida debe pertenecer a la pregunta (evita falsear el puntaje).
+            ItemsRespuesta item = itemsRespuestaDAO.findById(respuestas.get(idPregunta))
+                    .filter(i -> i.getPregunta().getId().equals(rc.getPregunta().getId()))
                     .orElseThrow(() -> new IllegalArgumentException("Opción de respuesta inválida."));
             rc.setItemSeleccionado(item);
             rc.setFechaRespuesta(ahora);

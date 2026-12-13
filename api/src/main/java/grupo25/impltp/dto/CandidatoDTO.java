@@ -11,6 +11,24 @@ public class CandidatoDTO {
     private String genero;
     private String nacionalidad;
     private String email;
+    private String escolaridad;
+    private Boolean eliminado;
+
+    public Boolean getEliminado() {
+        return eliminado;
+    }
+
+    public void setEliminado(Boolean eliminado) {
+        this.eliminado = eliminado;
+    }
+
+    public String getEscolaridad() {
+        return escolaridad;
+    }
+
+    public void setEscolaridad(String escolaridad) {
+        this.escolaridad = escolaridad;
+    }
 
     public String getNroCandidato() {
         return nroCandidato;

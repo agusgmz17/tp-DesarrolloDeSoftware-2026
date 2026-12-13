@@ -6,6 +6,7 @@ public class FactorDTO {
     private String nombre;
     private String descripcion;
     private Integer nroOrden;
+    private Long idCompetencia;
     private String nombreCompetencia;
 
     public Long getId() {
@@ -46,6 +47,14 @@ public class FactorDTO {
 
     public void setNroOrden(Integer nroOrden) {
         this.nroOrden = nroOrden;
+    }
+
+    public Long getIdCompetencia() {
+        return idCompetencia;
+    }
+
+    public void setIdCompetencia(Long idCompetencia) {
+        this.idCompetencia = idCompetencia;
     }
 
     public String getNombreCompetencia() {
