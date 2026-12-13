@@ -9,6 +9,9 @@ import java.util.Optional;
 
 public interface RespuestaCuestionarioDAO extends JpaRepository<RespuestaCuestionario, Long> {
 
+    /** Indica si algún cuestionario ya eligió ese ítem de respuesta (no se puede borrar sin romper el historial). */
+    boolean existsByItemSeleccionadoId(Integer idItem);
+
     List<RespuestaCuestionario> findByCuestionarioIdOrderByNumeroBloqueAscIdAsc(Long idCuestionario);
 
     List<RespuestaCuestionario> findByCuestionarioIdAndNumeroBloqueOrderByIdAsc(Long idCuestionario, Integer numeroBloque);

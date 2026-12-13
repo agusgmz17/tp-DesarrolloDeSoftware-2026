@@ -3,6 +3,7 @@ package grupo25.impltp.web;
 import grupo25.impltp.excepciones.ValidacionException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -57,6 +58,13 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(IllegalStateException.class)
     public ResponseEntity<ApiError> estadoInvalido(IllegalStateException ex, HttpServletRequest req) {
         return responder(HttpStatus.CONFLICT, ex.getMessage(), req, List.of());
+    }
+
+    /** Red de seguridad: un borrado o alta que viola la integridad de la base es un conflicto, no un error interno. */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ApiError> integridadDeDatos(DataIntegrityViolationException ex, HttpServletRequest req) {
+        return responder(HttpStatus.CONFLICT,
+                "La operación no se puede realizar porque los datos están en uso o ya existen.", req, List.of());
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

@@ -116,25 +116,25 @@ public class DataLoader implements CommandLineRunner {
                 "Actividad Fin-Comienzo",
                 "¿Qué implica una dependencia Fin-Comienzo en un cronograma?",
                 facTiempo, false,
-                "La tarea sucesora solo inicia cuando finaliza la predecesora", 10.0,
+                "La tarea sucesora solo inicia cuando finaliza la predecesora", 9.0,
                 "Ambas tareas deben finalizar exactamente en la misma fecha", 0.0,
-                "La sucesora puede iniciar antes de terminar la predecesora", 5.0
+                "La sucesora puede iniciar antes de terminar la predecesora", 1.0
         );
         crearPreguntaConOpciones(
                 "Cálculo Valor Ganado",
                 "¿Cómo se interpreta un índice de desempeño del cronograma (SPI) menor a 1?",
                 facTiempo, false,
                 "El proyecto está adelantado respecto al plan original", 0.0,
-                "El proyecto presenta retraso respecto al cronograma planificado", 10.0,
-                "El proyecto está en fecha pero con sobrecosto presupuestario", 5.0
+                "El proyecto presenta retraso respecto al cronograma planificado", 9.0,
+                "El proyecto está en fecha pero con sobrecosto presupuestario", 1.0
         );
         crearPreguntaConOpciones(
                 "Camino Crítico",
                 "¿Qué caracteriza a las tareas que forman parte del camino crítico?",
                 facTiempo, false,
-                "Tienen holgura cero y cualquier atraso demora el proyecto", 10.0,
+                "Tienen holgura cero y cualquier atraso demora el proyecto", 9.0,
                 "Pueden postergarse sin afectar la fecha final de entrega", 0.0,
-                "Son únicamente las tareas asignadas al líder del equipo", 5.0
+                "Son únicamente las tareas asignadas al líder del equipo", 1.0
         );
 
         // --- Factor: Gestión del alcance (3 preguntas activas) ---
@@ -142,25 +142,25 @@ public class DataLoader implements CommandLineRunner {
                 "Línea Base Requerimientos",
                 "¿Cuándo corresponde actualizar la línea base del alcance?",
                 facAlcance, false,
-                "Solo cuando un cambio es aprobado por el control de cambios", 10.0,
+                "Solo cuando un cambio es aprobado por el control de cambios", 9.0,
                 "Cada vez que un desarrollador detecta una mejora técnica", 0.0,
-                "Cuando el cliente lo pide por correo sin validación formal", 5.0
+                "Cuando el cliente lo pide por correo sin validación formal", 1.0
         );
         crearPreguntaConOpciones(
                 "Control de Cambios",
                 "¿Qué paso es obligatorio ante una solicitud de cambio de alcance?",
                 facAlcance, false,
                 "Implementar el cambio de inmediato para no frenar al equipo", 0.0,
-                "Avisar verbalmente al equipo durante la reunión diaria", 5.0,
-                "Evaluar impacto en tiempo, costo y calidad antes de aprobar", 10.0
+                "Avisar verbalmente al equipo durante la reunión diaria", 1.0,
+                "Evaluar impacto en tiempo, costo y calidad antes de aprobar", 9.0
         );
         crearPreguntaConOpciones(
                 "Estructura EDT",
                 "¿Cuál es el objetivo principal de la Estructura de Desglose del Trabajo (EDT)?",
                 facAlcance, false,
                 "Listar únicamente los gastos de infraestructura del proyecto", 0.0,
-                "Dividir los entregables en paquetes de trabajo manejables", 10.0,
-                "Registrar las asistencias diarias de los integrantes", 5.0
+                "Dividir los entregables en paquetes de trabajo manejables", 9.0,
+                "Registrar las asistencias diarias de los integrantes", 1.0
         );
 
         // --- Factor: Comunicación (3 preguntas activas) ---
@@ -168,8 +168,8 @@ public class DataLoader implements CommandLineRunner {
                 "Feedback en Equipo",
                 "¿Cómo reaccionás cuando un compañero señala un error en tu código?",
                 facComunicacion, false,
-                "Analizo la observación, agradezco el aporte y corrijo el error", 10.0,
-                "Lo corrijo en silencio y evito pedir revisiones a futuro", 5.0,
+                "Analizo la observación, agradezco el aporte y corrijo el error", 9.0,
+                "Lo corrijo en silencio y evito pedir revisiones a futuro", 1.0,
                 "Defiendo mi solución sin revisar si el error existe", 0.0
         );
         crearPreguntaConOpciones(
@@ -177,16 +177,16 @@ public class DataLoader implements CommandLineRunner {
                 "Ante un desacuerdo técnico en una reunión de equipo, ¿qué hacés primero?",
                 facComunicacion, false,
                 "Impongo mi postura basada en mi experiencia previa", 0.0,
-                "Escucho los argumentos de la otra parte para evaluar opciones", 10.0,
-                "Dejo que decida otro integrante para evitar la discusión", 5.0
+                "Escucho los argumentos de la otra parte para evaluar opciones", 9.0,
+                "Dejo que decida otro integrante para evitar la discusión", 1.0
         );
         crearPreguntaConOpciones(
                 "Comunicación de Bloqueos",
                 "Si llevás medio día trabado con un error crítico, ¿qué hacés?",
                 facComunicacion, false,
                 "Espero a la entrega final para no molestar al resto", 0.0,
-                "Pido ayuda con contexto claro y pruebas ya realizadas", 10.0,
-                "Menciono que está todo bien hasta resolverlo por mi cuenta", 5.0
+                "Pido ayuda con contexto claro y pruebas ya realizadas", 9.0,
+                "Menciono que está todo bien hasta resolverlo por mi cuenta", 1.0
         );
 
         // --- Factor: Colaboración (2 preguntas activas) ---
@@ -194,17 +194,17 @@ public class DataLoader implements CommandLineRunner {
                 "Apoyo a Compañeros",
                 "Terminaste tus tareas del sprint antes de tiempo y un par está atrasado. ¿Qué hacés?",
                 facColaboracion, false,
-                "Ofrezco ayuda para destrabar tareas y cumplir el objetivo grupal", 10.0,
+                "Ofrezco ayuda para destrabar tareas y cumplir el objetivo grupal", 9.0,
                 "Espero al próximo sprint porque mi parte ya está cumplida", 0.0,
-                "Aviso al líder pero no me involucro con la tarea ajena", 5.0
+                "Aviso al líder pero no me involucro con la tarea ajena", 1.0
         );
         crearPreguntaConOpciones(
                 "Documentación Compartida",
                 "¿Por qué es clave documentar decisiones técnicas en un proyecto grupal?",
                 facColaboracion, false,
                 "Solo sirve para cumplir con auditorías administrativas", 0.0,
-                "Facilita el mantenimiento y la incorporación de nuevos miembros", 10.0,
-                "Reemplaza por completo la necesidad de conversar en equipo", 5.0
+                "Facilita el mantenimiento y la incorporación de nuevos miembros", 9.0,
+                "Reemplaza por completo la necesidad de conversar en equipo", 1.0
         );
 
         // --- Factor: Toma de decisiones (3 preguntas activas) ---
@@ -212,25 +212,25 @@ public class DataLoader implements CommandLineRunner {
                 "Priorización Crítica",
                 "Si dos entregables vencen hoy y solo podés terminar uno, ¿cómo decidís?",
                 facDecision, false,
-                "Priorizo el de mayor impacto y comunico el desvío del otro", 10.0,
+                "Priorizo el de mayor impacto y comunico el desvío del otro", 9.0,
                 "Avanzo un poco en ambos aunque ninguno quede terminado", 0.0,
-                "Elijo el más rápido de resolver sin consultar prioridades", 5.0
+                "Elijo el más rápido de resolver sin consultar prioridades", 1.0
         );
         crearPreguntaConOpciones(
                 "Delegación",
                 "¿Qué criterio usás para delegar una tarea urgente?",
                 facDecision, false,
                 "Asignarla a la primera persona libre sin dar contexto", 0.0,
-                "Elegir a quien tenga las habilidades y dar objetivos claros", 10.0,
-                "Hacerla yo mismo para evitar explicar los detalles", 5.0
+                "Elegir a quien tenga las habilidades y dar objetivos claros", 9.0,
+                "Hacerla yo mismo para evitar explicar los detalles", 1.0
         );
         crearPreguntaConOpciones(
                 "Gestión de Conflictos",
                 "Dos miembros de tu equipo discuten por la arquitectura a usar. ¿Cómo intervenís?",
                 facDecision, false,
-                "Facilito un análisis objetivo basado en requisitos y riesgos", 10.0,
+                "Facilito un análisis objetivo basado en requisitos y riesgos", 9.0,
                 "Ignoro el conflicto para que lo resuelvan solos", 0.0,
-                "Elijo al azar una propuesta para cerrar el tema rápido", 5.0
+                "Elijo al azar una propuesta para cerrar el tema rápido", 1.0
         );
 
         // --- Factor: Pruebas y Automatización (2 preguntas activas + 1 eliminada lógicamente) ---
@@ -238,26 +238,26 @@ public class DataLoader implements CommandLineRunner {
                 "Pruebas de Regresión",
                 "¿Cuál es el propósito principal de una prueba de regresión?",
                 facPruebas, false,
-                "Verificar que cambios recientes no rompieron funciones previas", 10.0,
+                "Verificar que cambios recientes no rompieron funciones previas", 9.0,
                 "Medir únicamente la velocidad de carga del servidor", 0.0,
-                "Validar solo el diseño visual de la pantalla de inicio", 5.0
+                "Validar solo el diseño visual de la pantalla de inicio", 1.0
         );
         crearPreguntaConOpciones(
                 "Reporte de Defectos",
                 "¿Qué información es indispensable al reportar un bug?",
                 facPruebas, false,
                 "Solo el título del error sin capturas ni contexto", 0.0,
-                "Pasos para reproducirlo, resultado esperado y resultado actual", 10.0,
-                "Únicamente el nombre del programador que tocó el módulo", 5.0
+                "Pasos para reproducirlo, resultado esperado y resultado actual", 9.0,
+                "Únicamente el nombre del programador que tocó el módulo", 1.0
         );
         // Pregunta dada de baja lógica (NO debe aparecer en CU020 ni sortearse en CU026)
         crearPreguntaConOpciones(
                 "Pregunta Obsoleta QA",
                 "¿Esta pregunta eliminada debería aparecer en las búsquedas?",
                 facPruebas, true,
-                "No debe mostrarse por estar eliminada lógicamente", 10.0,
+                "No debe mostrarse por estar eliminada lógicamente", 9.0,
                 "Debe mostrarse siempre en resultados", 0.0,
-                "Solo debe mostrarse en algunos casos", 5.0
+                "Solo debe mostrarse en algunos casos", 1.0
         );
 
         // ==========================================

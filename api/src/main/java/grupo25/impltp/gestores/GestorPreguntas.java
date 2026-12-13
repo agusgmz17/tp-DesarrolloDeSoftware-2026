@@ -3,6 +3,7 @@ package grupo25.impltp.gestores;
 import grupo25.impltp.dao.FactorDAO;
 import grupo25.impltp.dao.OpcionDeRespuestaDAO;
 import grupo25.impltp.dao.PreguntasDAO;
+import grupo25.impltp.dao.RespuestaCuestionarioDAO;
 import grupo25.impltp.dto.ItemRespuestaDTO;
 import grupo25.impltp.dto.PreguntaDTO;
 import grupo25.impltp.entidades.Factor;
@@ -40,14 +41,17 @@ public class GestorPreguntas extends ObservablePregunta {
     private final PreguntasDAO preguntasDAO;
     private final FactorDAO factorDAO;
     private final OpcionDeRespuestaDAO opcionDeRespuestaDAO;
+    private final RespuestaCuestionarioDAO respuestaCuestionarioDAO;
 
     public GestorPreguntas(PreguntasDAO preguntasDAO,
                            FactorDAO factorDAO,
                            OpcionDeRespuestaDAO opcionDeRespuestaDAO,
+                           RespuestaCuestionarioDAO respuestaCuestionarioDAO,
                            List<ObservadorPregunta> observadores) {
         this.preguntasDAO = preguntasDAO;
         this.factorDAO = factorDAO;
         this.opcionDeRespuestaDAO = opcionDeRespuestaDAO;
+        this.respuestaCuestionarioDAO = respuestaCuestionarioDAO;
         if (observadores != null) {
             for (ObservadorPregunta observador : observadores) {
                 addObserver(observador);
@@ -186,6 +190,7 @@ public class GestorPreguntas extends ObservablePregunta {
         }
 
         Set<Integer> idsOpcionesNuevas = opcionesResueltas.keySet();
+        validarQueNoSeQuitenOpcionesYaRespondidas(pregunta, idsOpcionesNuevas);
         pregunta.getItemsRespuesta().removeIf(item ->
                 item.getOpcionDeRespuesta() == null
                         || item.getOpcionDeRespuesta().getId() == null
@@ -218,6 +223,23 @@ public class GestorPreguntas extends ObservablePregunta {
         notificarEvento(TipoEventoPregunta.MODIFICACION, usuario, guardada);
 
         return aDTO(guardada, true);
+    }
+
+    /**
+     * Quitar una opción borra su ítem; si algún cuestionario ya lo eligió, el borrado rompería el historial
+     * (y la base lo rechazaría con un error de clave foránea), así que se informa antes con un 409.
+     */
+    private void validarQueNoSeQuitenOpcionesYaRespondidas(Pregunta pregunta, Set<Integer> idsOpcionesNuevas) {
+        for (ItemsRespuesta item : pregunta.getItemsRespuesta()) {
+            boolean seQuita = item.getOpcionDeRespuesta() == null
+                    || item.getOpcionDeRespuesta().getId() == null
+                    || !idsOpcionesNuevas.contains(item.getOpcionDeRespuesta().getId());
+            if (seQuita && item.getId() != null && respuestaCuestionarioDAO.existsByItemSeleccionadoId(item.getId())) {
+                String nombre = item.getOpcionDeRespuesta() != null ? item.getOpcionDeRespuesta().getNombre() : "";
+                throw new IllegalStateException("No se puede quitar la opción de respuesta " + nombre
+                        + " porque ya fue elegida en cuestionarios de candidatos.");
+            }
+        }
     }
 
     @Transactional
@@ -365,10 +387,8 @@ public class GestorPreguntas extends ObservablePregunta {
     }
 
     private Long resolverIdOpcion(ItemRespuestaDTO item) {
-        if (item == null) {
-            return null;
-        }
-        return item.getIdOpcionRespuesta() != null ? item.getIdOpcionRespuesta() : item.getId();
+        // El id del ítem (ItemRespuestaDTO.id) NO es el de la opción: no se usa como reemplazo.
+        return item == null ? null : item.getIdOpcionRespuesta();
     }
 
     private String normalizar(String valor) {

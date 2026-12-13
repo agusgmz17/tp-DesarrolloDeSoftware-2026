@@ -76,6 +76,7 @@ export default function NuevaPreguntaPage() {
         setIdCompetencia("");
         setIdFactor("");
         setFactores([]);
+        setCargandoFactores(false);
         setNombre("");
         setEnunciado("");
         setDescripcion("");
@@ -118,17 +119,19 @@ export default function NuevaPreguntaPage() {
         };
     }, []);
 
-    // Observación CU021: al seleccionar una Competencia, carga todos sus Factores
+    // Observación CU021: al seleccionar una Competencia, carga todos sus Factores.
+    // Los estados dependientes se reinician en el manejador del select (no dentro del efecto).
+    function seleccionarCompetencia(valor: string) {
+        setIdCompetencia(valor);
+        setIdFactor("");
+        setFactores([]);
+        setCargandoFactores(valor !== "");
+    }
+
     useEffect(() => {
-        if (!idCompetencia) {
-            setFactores([]);
-            setIdFactor("");
-            return;
-        }
+        if (!idCompetencia) return;
 
         let activo = true;
-        setCargandoFactores(true);
-        setIdFactor("");
         listarFactores(Number(idCompetencia))
             .then((lista) => {
                 if (activo) setFactores(lista);
@@ -329,7 +332,7 @@ export default function NuevaPreguntaPage() {
                             ref={selectCompetenciaRef}
                             id="competencia"
                             value={idCompetencia}
-                            onChange={(e) => setIdCompetencia(e.target.value)}
+                            onChange={(e) => seleccionarCompetencia(e.target.value)}
                             className="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
                         >
                             <option value="">Seleccione una competencia</option>

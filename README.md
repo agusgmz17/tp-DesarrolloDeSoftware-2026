@@ -58,14 +58,22 @@ o al hacer `npm run build`** (Next resuelve el proxy en ese momento):
 API_URL=http://otro-host:8080 npm run dev
 ```
 
+## Prueba punta a punta
+
+El recorrido completo, caso de uso por caso de uso y con los datos de `db/datos.sql`, está en [`docs/guion-prueba-e2e.md`](docs/guion-prueba-e2e.md).
+
 ## Tests
+
+El workflow `.github/workflows/ci.yml` corre estos mismos tests (con un PostgreSQL de servicio), el lint y el build del frontend en cada push y pull request.
 
 ```bash
 cd api
 ./mvnw test
 ```
 
-El informe de cobertura (JaCoCo) queda en `api/target/site/jacoco/index.html`. Los gestores con más tests son `GestorEvaluacion`,
+Los tests de gestores y controladores usan Mockito y no necesitan base. `ImplTpApplicationTests` levanta el contexto completo de Spring y **sí necesita PostgreSQL** accesible (paso 1) con la base creada.
+
+El informe de cobertura (JaCoCo) queda en `api/target/site/jacoco/index.html`. Los gestores con más tests son `GestorPreguntas`, `GestorEvaluacion`,
 `GestorCuestionarios` y `GestorOrdenMerito`.
 
 ## Patrones de diseño
@@ -75,9 +83,9 @@ El informe de cobertura (JaCoCo) queda en `api/target/site/jacoco/index.html`. L
 | **Builder** (creacional) | `servicios/OpcionDeRespuestaBuilder`, usado por `GestorOpcionesRespuesta.darAltaOpcion` (CU029) | Arma una opción de respuesta válida: normaliza a mayúsculas y valida los campos obligatorios antes de instanciar. |
 | **Strategy** (comportamiento) | `servicios/ParserImportacionCandidatos` y su implementación `ParserCsvCandidatos`, usados por `GestorCandidatos.importarCandidatos` (CU006) | El formato del archivo de candidatos es intercambiable: otro formato es otra estrategia, sin tocar el gestor. |
 | **Adapter** (estructural) | `servicios/AdaptadorServicioAutenticacionLDAP` adapta `DirectorioLdap` (DN y códigos de resultado LDAP) al contrato `ServicioAutenticacionLDAP` que usa `GestorAutenticacion` (CU001) | Si el directorio simulado (`DirectorioLdapSimulado`) se reemplaza por uno real, el gestor no cambia. |
-| **Singleton** (creacional) | Gestores, DAO y servicios son beans de Spring (`@Service`, `@Component`, repositorios) | El contenedor crea una única instancia de cada uno (alcance *singleton* por defecto) y la inyecta por constructor. |
+| **Observer** (comportamiento) | `gestores/observer/`: `GestorPreguntas` es el *observable* (extiende `ObservablePregunta`) y `AuditoriaPreguntaObserver` el *observador* (CU021, CU022, CU023) | Cada alta, modificación o baja de una pregunta se notifica a sus observadores; el de auditoría registra la operación con el usuario de la sesión sin que el gestor conozca la auditoría. |
 
-El acceso a datos se hace con el patrón **DAO** que pide el enunciado (interfaces en `dao/`, implementadas por Spring Data JPA); se cuenta como requisito de arquitectura, no como uno de los cuatro patrones anteriores.
+El acceso a datos se hace con el patrón **DAO** que pide el enunciado (interfaces en `dao/`, implementadas por Spring Data JPA); se cuenta como requisito de arquitectura, no como uno de los cuatro patrones anteriores. Los gestores, DAO y servicios son beans de Spring, es decir, instancias únicas gestionadas por el contenedor, pero eso no se cuenta como patrón propio.
 
 ## Endpoints (API REST)
 
@@ -102,6 +110,9 @@ un endpoint puede cambiarlo con `@RequiereRol`. Los errores siempre tienen el fo
 | GET | `/api/factores?idCompetencia=` | 017 | Lista factores activos | listo |
 | POST | `/api/factores` | 017 | Alta de factor | listo |
 | GET | `/api/preguntas?competencia=&factor=&nombre=` | 020 | Busca preguntas ("contiene"; sin criterios devuelve todas las activas) | listo |
+| GET | `/api/preguntas/{id}` | 022 | Pregunta activa con sus opciones de respuesta ordenadas | listo |
+| POST | `/api/preguntas` | 021 | Alta de pregunta con opciones ponderadas (suma 10; con auditoría) | listo |
+| PUT | `/api/preguntas/{id}` | 022 | Modifica una pregunta (competencia y factor no cambian; con auditoría) | listo |
 | DELETE | `/api/preguntas/{id}` | 023 | Baja lógica de una pregunta (con auditoría) | listo |
 | GET | `/api/candidatos?apellido=&nombre=&nroCandidato=` | 025 | Busca candidatos para evaluar | listo |
 | POST | `/api/evaluaciones/validar-candidatos` | 025 | Valida los candidatos elegidos (409 si tienen cuestionario activo o en proceso) | listo |
@@ -118,8 +129,7 @@ un endpoint puede cambiarlo con `@RequiereRol`. Los errores siempre tienen el fo
 | GET | `/api/orden-merito/puestos/{id}/evaluaciones` | 028 | Evaluaciones del puesto | listo |
 | POST | `/api/orden-merito/puestos/{id}` | 028 | Emite el orden de mérito (lista vacía = todas las evaluaciones) | listo |
 
-Casos de uso **todavía no integrados en `develop`**: CU021 (alta de pregunta) y CU022 (modificar pregunta), en desarrollo por el equipo.
-Hasta entonces los botones *Nuevo* y *Modificar* de la pantalla de preguntas están deshabilitados.
+Están implementados todos los casos de uso obligatorios del enunciado. El CU033 (opcional) no se implementó.
 
 Ejemplos (el usuario de prueba es `CONSULTOR` / `1234`; los datos salen de `db/datos.sql`):
 
@@ -144,6 +154,17 @@ curl -b cookies.txt -X POST http://localhost:8080/api/opciones-respuesta -H "Con
 
 # CU020 – buscar preguntas / CU023 – dar de baja
 curl -b cookies.txt "http://localhost:8080/api/preguntas?competencia=equipo"
+
+# CU021 – alta de pregunta (los ids de opciones salen de GET /api/opciones-respuesta; las ponderaciones suman 10)
+curl -b cookies.txt -X POST http://localhost:8080/api/preguntas -H "Content-Type: application/json" \
+  -d '{"idFactor":1,"nombre":"Priorización","enunciado":"¿Cómo prioriza sus tareas?","descripcion":"",
+       "respuestas":[{"orden":1,"idOpcionRespuesta":1,"ponderacion":6},{"orden":2,"idOpcionRespuesta":2,"ponderacion":4}]}'
+
+# CU022 – ver y modificar la pregunta 1 (409 si se quita una opción que ya fue respondida)
+curl -b cookies.txt http://localhost:8080/api/preguntas/1
+curl -b cookies.txt -X PUT http://localhost:8080/api/preguntas/1 -H "Content-Type: application/json" \
+  -d '{"nombre":"Nuevo nombre","enunciado":"¿Nuevo enunciado?","descripcion":"",
+       "respuestas":[{"orden":1,"idOpcionRespuesta":1,"ponderacion":10}]}'
 
 # CU028 – orden de mérito del puesto 1 (todas sus evaluaciones)
 curl -b cookies.txt "http://localhost:8080/api/orden-merito/puestos?codigo=C001"

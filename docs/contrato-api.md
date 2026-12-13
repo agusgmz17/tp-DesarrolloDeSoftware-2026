@@ -72,13 +72,36 @@ Código de negocio en `GestorPreguntas`; la interfaz es `app/(consultor)/pregunt
 - Criterio "contiene", sin distinguir mayúsculas. Los tres criterios son opcionales: sin ninguno devuelve todas las preguntas activas.
 - `200`: lista de `PreguntaDTO` (`id`, `nombre`, `enunciado`, `descripcion`, `idFactor`, `nombreFactor`, `nombreCompetencia`); lista vacía si no hay coincidencias.
 
+## CU021 – Dar de alta pregunta y CU022 – Modificar pregunta
+
+`GestorPreguntas` es el *observable* del patrón Observer: tras cada alta, modificación o baja notifica un `EventoPregunta`; `AuditoriaPreguntaObserver` lo recibe y registra la operación (`ALTA Pregunta`, `MODIFICACION Pregunta`, `BAJA Pregunta`) con el usuario de la sesión.
+
+### `GET /api/preguntas/{id}`
+- Pregunta activa con competencia, factor y `respuestas[]` ordenadas (`id` del ítem, `orden`, `ponderacion`, `idOpcionRespuesta`, `descripcion` = nombre de la opción).
+- `404` si no existe o está eliminada.
+
+### `POST /api/preguntas` (CU021)
+Body: `{ "idFactor": number, "nombre", "enunciado", "descripcion"?, "respuestas": [ { "orden"?, "idOpcionRespuesta": number, "ponderacion": number } ] }`
+- Normaliza a mayúsculas. Obligatorios: factor, nombre, enunciado y al menos una opción con su ponderación. Máximos: nombre 100, enunciado 255, descripción 255 caracteres.
+- Ponderaciones ≥ 0 y **suma exacta 10**; no se repite una opción. `idOpcionRespuesta` es la **opción**, no el id del ítem.
+- `201`: `PreguntaDTO` creada. `400`: omisiones, excesos o ponderaciones (todas en `detalles`). `404`: factor u opción inexistentes o eliminados. `409`: ya existe una pregunta activa con ese nombre y/o enunciado **en el mismo factor**.
+
+### `PUT /api/preguntas/{id}` (CU022)
+- Mismo body y mismas validaciones que el alta; competencia y factor son de solo lectura (se ignora `idFactor`). La unicidad excluye a la propia pregunta.
+- Las opciones que ya existen se actualizan (orden y ponderación), las nuevas se agregan y las que no vienen se quitan.
+- `409` si se intenta quitar una opción que ya fue elegida en algún cuestionario (no se puede borrar sin romper el historial de respuestas).
+- `200`: `PreguntaDTO` actualizada. `404`: pregunta inexistente o eliminada.
+
+### Red de seguridad
+- Una `DataIntegrityViolationException` no prevista se traduce a `409` (no a `500`) con un mensaje genérico.
+
 ### `DELETE /api/preguntas/{id}`
 - Baja lógica + registro de auditoría con el usuario de la sesión (`GestorAuditoria`).
 - `200`: `{ "nombre": "...", "mensaje": "Los datos de la pregunta {nombre} han sido eliminados del sistema." }`
 - `404` si la pregunta no existe o ya estaba eliminada (`RecursoNoEncontradoException`).
 
 ### Front
-- `app/(consultor)/preguntas`: criterios, grilla con selección, diálogo de confirmación (`components/Dialogo.tsx`), cartel de éxito y refresco de la grilla. Los botones **Nuevo** (CU021) y **Modificar** (CU022) siguen deshabilitados hasta que esos CU se integren en `develop`.
+- `app/(consultor)/preguntas`: criterios, grilla con selección, diálogo de confirmación (`components/Dialogo.tsx`), cartel de éxito y refresco de la grilla. **Nuevo** (CU021) abre `preguntas/nueva` y **Modificar** (CU022) abre `preguntas/{id}/editar`.
 
 ## CU009 – Dar de alta puesto o función
 

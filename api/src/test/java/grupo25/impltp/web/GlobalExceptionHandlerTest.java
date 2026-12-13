@@ -1,6 +1,7 @@
 package grupo25.impltp.web;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -38,6 +39,15 @@ class GlobalExceptionHandlerTest {
 
         assertEquals(HttpStatus.CONFLICT, r.getStatusCode());
         assertEquals("No se puede", r.getBody().mensaje());
+    }
+
+    @Test
+    void violacionDeIntegridadEs409YNoFiltraElDetalleDeLaBase() {
+        ResponseEntity<ApiError> r = handler.integridadDeDatos(
+                new DataIntegrityViolationException("FK violation en respuesta_cuestionario"), request);
+
+        assertEquals(HttpStatus.CONFLICT, r.getStatusCode());
+        assertTrue(!r.getBody().mensaje().contains("FK"));
     }
 
     @Test

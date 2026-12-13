@@ -30,8 +30,9 @@ export default function ModificarPreguntaPage() {
     const inputNombreRef = useRef<HTMLInputElement>(null);
 
     const [opcionesDisponibles, setOpcionesDisponibles] = useState<OpcionDeRespuesta[]>([]);
-    const [cargandoInicial, setCargandoInicial] = useState(true);
-    const [noEncontrada, setNoEncontrada] = useState(false);
+    const idValido = Number.isInteger(idPregunta) && idPregunta > 0;
+    const [cargandoInicial, setCargandoInicial] = useState(idValido);
+    const [noEncontrada, setNoEncontrada] = useState(!idValido);
 
     const [nombreCompetencia, setNombreCompetencia] = useState("");
     const [nombreFactor, setNombreFactor] = useState("");
@@ -42,22 +43,17 @@ export default function ModificarPreguntaPage() {
     const [filasOpciones, setFilasOpciones] = useState<FilaOpcion[]>([]);
 
     const [enviando, setEnviando] = useState(false);
-    const [error, setError] = useState<ErrorVisible | null>(null);
+    const [error, setError] = useState<ErrorVisible | null>(
+        idValido ? null : { mensaje: "El identificador de la pregunta no es válido.", detalles: [] },
+    );
     const [operacionExitosa, setOperacionExitosa] = useState(false);
 
     // Paso 1: carga datos de la pregunta seleccionada y catálogo de opciones de respuesta activas
     useEffect(() => {
-        if (!Number.isInteger(idPregunta) || idPregunta <= 0) {
-            setNoEncontrada(true);
-            setError({ mensaje: "El identificador de la pregunta no es válido.", detalles: [] });
-            setCargandoInicial(false);
-            return;
-        }
+        // Un id inválido ya se refleja en el estado inicial (ver arriba): no hay nada que cargar.
+        if (!idValido) return;
 
         let activo = true;
-        setCargandoInicial(true);
-        setNoEncontrada(false);
-        setError(null);
 
         Promise.all([obtenerPregunta(idPregunta), buscarOpcionesRespuesta()])
             .then(([pregunta, listaOpc]) => {
@@ -114,7 +110,7 @@ export default function ModificarPreguntaPage() {
             setOpcionSeleccionada("");
             setFilasOpciones([]);
         };
-    }, [idPregunta]);
+    }, [idPregunta, idValido]);
 
     function agregarOpcionALaGrilla(idStr: string) {
         setOpcionSeleccionada("");

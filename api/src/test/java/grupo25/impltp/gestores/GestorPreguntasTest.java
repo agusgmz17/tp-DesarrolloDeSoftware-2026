@@ -3,6 +3,7 @@ package grupo25.impltp.gestores;
 import grupo25.impltp.dao.FactorDAO;
 import grupo25.impltp.dao.OpcionDeRespuestaDAO;
 import grupo25.impltp.dao.PreguntasDAO;
+import grupo25.impltp.dao.RespuestaCuestionarioDAO;
 import grupo25.impltp.dto.ItemRespuestaDTO;
 import grupo25.impltp.dto.PreguntaDTO;
 import grupo25.impltp.entidades.Competencia;
@@ -47,6 +48,8 @@ class GestorPreguntasTest {
     @Mock
     private OpcionDeRespuestaDAO opcionDeRespuestaDAO;
     @Mock
+    private RespuestaCuestionarioDAO respuestaCuestionarioDAO;
+    @Mock
     private GestorAuditoria gestorAuditoria;
 
     private GestorPreguntas gestor;
@@ -57,6 +60,7 @@ class GestorPreguntasTest {
                 preguntasDAO,
                 factorDAO,
                 opcionDeRespuestaDAO,
+                respuestaCuestionarioDAO,
                 List.of(new AuditoriaPreguntaObserver(gestorAuditoria))
         );
     }
@@ -547,5 +551,50 @@ class GestorPreguntasTest {
 
         assertEquals(1, eventosRecibidos.size());
         verify(gestorAuditoria).registrarOperacion("CONSULTOR", "BAJA Pregunta", "Pregunta: PRIORIZACIÓN DIARIA (ID: 7)");
+    }
+
+    @Test
+    void modificarNoPermiteQuitarUnaOpcionYaElegidaEnUnCuestionario() {
+        OpcionDeRespuesta op10 = opcionActiva(10, "SIEMPRE");
+        OpcionDeRespuesta op11 = opcionActiva(11, "A VECES");
+        OpcionDeRespuesta op12 = opcionActiva(12, "NUNCA");
+
+        Pregunta p = pregunta(7, "P7", false);
+        p.agregarItemRespuesta(itemEntidad(100, 1, 7.0, op10));
+        p.agregarItemRespuesta(itemEntidad(101, 2, 3.0, op11));
+
+        PreguntaDTO entrada = new PreguntaDTO();
+        entrada.setNombre("Priorización");
+        entrada.setEnunciado("¿Cómo prioriza?");
+        entrada.setRespuestas(List.of(itemDto(1, 10L, 4.0), itemDto(2, 12L, 6.0)));
+
+        when(preguntasDAO.findById(7)).thenReturn(Optional.of(p));
+        when(opcionDeRespuestaDAO.findById(10)).thenReturn(Optional.of(op10));
+        when(opcionDeRespuestaDAO.findById(12)).thenReturn(Optional.of(op12));
+        when(respuestaCuestionarioDAO.existsByItemSeleccionadoId(101)).thenReturn(true);
+
+        IllegalStateException ex = assertThrows(IllegalStateException.class,
+                () -> gestor.modificarPregunta(7L, entrada, "CONSULTOR"));
+
+        assertTrue(ex.getMessage().contains("A VECES"));
+        assertEquals(2, p.getItemsRespuesta().size());
+        verify(preguntasDAO, never()).save(any());
+        verifyNoInteractions(gestorAuditoria);
+    }
+
+    @Test
+    void elIdDelItemNoSeUsaComoReemplazoDelIdDeLaOpcion() {
+        PreguntaDTO dto = dtoValido();
+        ItemRespuestaDTO sinOpcion = new ItemRespuestaDTO();
+        sinOpcion.setId(10L);
+        sinOpcion.setOrden(1);
+        sinOpcion.setPonderacion(6.0);
+        dto.setRespuestas(List.of(sinOpcion, itemDto(2, 11L, 4.0)));
+
+        ValidacionException ex = assertThrows(ValidacionException.class,
+                () -> gestor.darAltaPregunta(dto, "CONSULTOR"));
+
+        assertTrue(ex.getDetalles().contains("Todas las filas de opciones de respuesta deben tener una opción válida."));
+        verify(preguntasDAO, never()).save(any());
     }
 }

@@ -1,6 +1,5 @@
 # Java / Spring Boot
 api/target/
-api/.mvn/
 api/*.log
 *.class
 .idea/
