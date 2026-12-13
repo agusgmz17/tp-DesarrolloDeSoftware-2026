@@ -24,7 +24,7 @@ const MAX_NOMBRE = 100;
 const MAX_ENUNCIADO = 255;
 const MAX_DESCRIPCION = 255;
 
-/** Emite un tono suave de alerta auditiva (Diagrama de Secuencia CU021, paso 10). */
+/** Emite un tono suave de alerta auditiva (CU021 – Flujos 2.A, 2.B y 2.C). */
 function emitirAlertaSuave() {
     try {
         const AudioCtx =
@@ -120,7 +120,6 @@ export default function NuevaPreguntaPage() {
     }, []);
 
     // Observación CU021: al seleccionar una Competencia, carga todos sus Factores.
-    // Los estados dependientes se reinician en el manejador del select (no dentro del efecto).
     function seleccionarCompetencia(valor: string) {
         setIdCompetencia(valor);
         setIdFactor("");
@@ -234,6 +233,7 @@ export default function NuevaPreguntaPage() {
         }
 
         if (omisiones.length > 0) {
+            emitirAlertaSuave();
             setError({ mensaje: "Debe completar todos los campos obligatorios.", detalles: omisiones });
             return;
         }
@@ -251,6 +251,7 @@ export default function NuevaPreguntaPage() {
         }
 
         if (excesos.length > 0) {
+            emitirAlertaSuave();
             setError({ mensaje: "Algunos campos exceden la longitud máxima permitida.", detalles: excesos });
             return;
         }
@@ -263,6 +264,7 @@ export default function NuevaPreguntaPage() {
         }));
 
         if (respuestasNumericas.some((r) => !Number.isFinite(r.ponderacion) || r.ponderacion < 0)) {
+            emitirAlertaSuave();
             setError({
                 mensaje: "Error en las ponderaciones de las opciones de respuesta.",
                 detalles: ["Las ponderaciones deben ser siempre 0 o positivas."],
@@ -272,6 +274,7 @@ export default function NuevaPreguntaPage() {
 
         const total = respuestasNumericas.reduce((acc, r) => acc + r.ponderacion, 0);
         if (Math.abs(total - 10) > 0.0001) {
+            emitirAlertaSuave();
             setError({
                 mensaje: "Error en las ponderaciones de las opciones de respuesta.",
                 detalles: [
@@ -293,9 +296,7 @@ export default function NuevaPreguntaPage() {
             setNombreCreado(creada.nombre);
         } catch (e) {
             const apiError = e instanceof ApiError ? e : null;
-            if (apiError?.status === 409) {
-                emitirAlertaSuave();
-            }
+            emitirAlertaSuave();
             setError({
                 mensaje: apiError?.message ?? "Ocurrió un error inesperado. Intente nuevamente.",
                 detalles: apiError?.detalles ?? [],
@@ -381,8 +382,8 @@ export default function NuevaPreguntaPage() {
                         <span
                             className={`text-xs ${nombre.length > MAX_NOMBRE ? "font-semibold text-red-600" : "text-slate-500"}`}
                         >
-              {nombre.length}/{MAX_NOMBRE}
-            </span>
+                            {nombre.length}/{MAX_NOMBRE}
+                        </span>
                     </div>
                     <input
                         id="nombre"
@@ -403,8 +404,8 @@ export default function NuevaPreguntaPage() {
                         <span
                             className={`text-xs ${enunciado.length > MAX_ENUNCIADO ? "font-semibold text-red-600" : "text-slate-500"}`}
                         >
-              {enunciado.length}/{MAX_ENUNCIADO}
-            </span>
+                            {enunciado.length}/{MAX_ENUNCIADO}
+                        </span>
                     </div>
                     <textarea
                         id="enunciado"
@@ -424,8 +425,8 @@ export default function NuevaPreguntaPage() {
                         <span
                             className={`text-xs ${descripcion.length > MAX_DESCRIPCION ? "font-semibold text-red-600" : "text-slate-500"}`}
                         >
-              {descripcion.length}/{MAX_DESCRIPCION}
-            </span>
+                            {descripcion.length}/{MAX_DESCRIPCION}
+                        </span>
                     </div>
                     <textarea
                         id="descripcion"
@@ -509,15 +510,15 @@ export default function NuevaPreguntaPage() {
                         </div>
 
                         <div className="flex justify-end text-sm">
-              <span
-                  className={
-                      Math.abs(sumaPonderaciones - 10) <= 0.0001
-                          ? "font-semibold text-emerald-700"
-                          : "font-semibold text-amber-700"
-                  }
-              >
-                Suma de ponderaciones: {Number(sumaPonderaciones.toFixed(2))} / 10
-              </span>
+                            <span
+                                className={
+                                    Math.abs(sumaPonderaciones - 10) <= 0.0001
+                                        ? "font-semibold text-emerald-700"
+                                        : "font-semibold text-amber-700"
+                                }
+                            >
+                                Suma de ponderaciones: {Number(sumaPonderaciones.toFixed(2))} / 10
+                            </span>
                         </div>
                     </div>
                 )}

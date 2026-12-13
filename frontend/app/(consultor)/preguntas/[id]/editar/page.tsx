@@ -22,6 +22,31 @@ const MAX_NOMBRE = 100;
 const MAX_ENUNCIADO = 255;
 const MAX_DESCRIPCION = 255;
 
+/** Emite un tono suave de alerta auditiva (CU022 – Flujos 2.A, 2.B y 2.C). */
+function emitirAlertaSuave() {
+    try {
+        const AudioCtx =
+            window.AudioContext ||
+            (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = 520;
+        gain.gain.value = 0.06;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.14);
+        osc.onended = () => {
+            void ctx.close();
+        };
+    } catch {
+        // Si el navegador bloquea audio sin interacción previa, se ignora sin afectar el flujo.
+    }
+}
+
 /** CU022 – Modificar Pregunta. */
 export default function ModificarPreguntaPage() {
     const router = useRouter();
@@ -50,7 +75,6 @@ export default function ModificarPreguntaPage() {
 
     // Paso 1: carga datos de la pregunta seleccionada y catálogo de opciones de respuesta activas
     useEffect(() => {
-        // Un id inválido ya se refleja en el estado inicial (ver arriba): no hay nada que cargar.
         if (!idValido) return;
 
         let activo = true;
@@ -184,6 +208,7 @@ export default function ModificarPreguntaPage() {
         }
 
         if (omisiones.length > 0) {
+            emitirAlertaSuave();
             setError({ mensaje: "Debe completar todos los campos obligatorios.", detalles: omisiones });
             return;
         }
@@ -201,6 +226,7 @@ export default function ModificarPreguntaPage() {
         }
 
         if (excesos.length > 0) {
+            emitirAlertaSuave();
             setError({ mensaje: "Algunos campos exceden la longitud máxima permitida.", detalles: excesos });
             return;
         }
@@ -215,6 +241,7 @@ export default function ModificarPreguntaPage() {
             }));
 
         if (respuestasNumericas.some((r) => !Number.isFinite(r.ponderacion) || r.ponderacion < 0)) {
+            emitirAlertaSuave();
             setError({
                 mensaje: "Error en las ponderaciones de las opciones de respuesta.",
                 detalles: ["Las ponderaciones deben ser siempre 0 o positivas."],
@@ -224,6 +251,7 @@ export default function ModificarPreguntaPage() {
 
         const total = respuestasNumericas.reduce((acc, r) => acc + r.ponderacion, 0);
         if (Math.abs(total - 10) > 0.0001) {
+            emitirAlertaSuave();
             setError({
                 mensaje: "Error en las ponderaciones de las opciones de respuesta.",
                 detalles: [
@@ -244,6 +272,7 @@ export default function ModificarPreguntaPage() {
             setOperacionExitosa(true);
         } catch (e) {
             const apiError = e instanceof ApiError ? e : null;
+            emitirAlertaSuave();
             setError({
                 mensaje: apiError?.message ?? "Ocurrió un error inesperado. Intente nuevamente.",
                 detalles: apiError?.detalles ?? [],
@@ -333,8 +362,8 @@ export default function ModificarPreguntaPage() {
                         <span
                             className={`text-xs ${nombre.length > MAX_NOMBRE ? "font-semibold text-red-600" : "text-slate-500"}`}
                         >
-              {nombre.length}/{MAX_NOMBRE}
-            </span>
+                            {nombre.length}/{MAX_NOMBRE}
+                        </span>
                     </div>
                     <input
                         ref={inputNombreRef}
@@ -355,8 +384,8 @@ export default function ModificarPreguntaPage() {
                         <span
                             className={`text-xs ${enunciado.length > MAX_ENUNCIADO ? "font-semibold text-red-600" : "text-slate-500"}`}
                         >
-              {enunciado.length}/{MAX_ENUNCIADO}
-            </span>
+                            {enunciado.length}/{MAX_ENUNCIADO}
+                        </span>
                     </div>
                     <textarea
                         id="enunciado"
@@ -375,8 +404,8 @@ export default function ModificarPreguntaPage() {
                         <span
                             className={`text-xs ${descripcion.length > MAX_DESCRIPCION ? "font-semibold text-red-600" : "text-slate-500"}`}
                         >
-              {descripcion.length}/{MAX_DESCRIPCION}
-            </span>
+                            {descripcion.length}/{MAX_DESCRIPCION}
+                        </span>
                     </div>
                     <textarea
                         id="descripcion"
@@ -460,15 +489,15 @@ export default function ModificarPreguntaPage() {
                         </div>
 
                         <div className="flex justify-end text-sm">
-              <span
-                  className={
-                      Math.abs(sumaPonderaciones - 10) <= 0.0001
-                          ? "font-semibold text-emerald-700"
-                          : "font-semibold text-amber-700"
-                  }
-              >
-                Suma de ponderaciones: {Number(sumaPonderaciones.toFixed(2))} / 10
-              </span>
+                            <span
+                                className={
+                                    Math.abs(sumaPonderaciones - 10) <= 0.0001
+                                        ? "font-semibold text-emerald-700"
+                                        : "font-semibold text-amber-700"
+                                }
+                            >
+                                Suma de ponderaciones: {Number(sumaPonderaciones.toFixed(2))} / 10
+                            </span>
                         </div>
                     </div>
                 )}
