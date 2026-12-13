@@ -377,3 +377,5 @@ function TablaCandidatos({
       </section>
   );
 }
+
+
